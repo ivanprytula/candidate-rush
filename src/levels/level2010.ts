@@ -9,6 +9,11 @@ export const level2010: LevelConfig = {
   speed: 212,
   length: 6200,
   palette: '2010',
+  attractAd: {
+    kicker: 'SYNERGY',
+    line: 'SOCIAL MOBILE CLOUD',
+    fine: 'Leverage paradigms. Ping-pong table included.',
+  },
   eventChance: 0.2,
   maxEvents: 2,
   obstaclePool: [

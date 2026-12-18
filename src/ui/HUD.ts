@@ -3,7 +3,10 @@ import { POWER_UPS } from '../content/powerUps';
 import type { PowerUpStatus } from '../systems/PowerUpSystem';
 
 export interface HudLevelInfo {
+  eraId: string;
   eraLabel: string;
+  accent: string;
+  accentSecondary: string;
   levelNumber: number;
   levelCount: number;
   difficultyName?: string;
@@ -62,7 +65,10 @@ export class HUD {
   private levelNumber = 1;
   private levelCount = 3;
 
-  constructor(root: HTMLElement) {
+  constructor(
+    root: HTMLElement,
+    onPause?: () => void,
+  ) {
     this.el = document.createElement('div');
     this.el.className = 'hud hidden';
     this.el.innerHTML = `
@@ -87,6 +93,7 @@ export class HUD {
         <div class="hud-right">
           <div class="hud-stat score-stat"><span class="stat-label">ARCADE SCORE</span><span class="stat-value hud-score">0</span></div>
           <div class="hud-stat fragment-stat"><span class="stat-label">FRAGMENTS</span><span class="fragment-count"><i aria-hidden="true"></i><span class="stat-value hud-frags">0</span></span></div>
+          <button type="button" class="hud-pause" aria-label="Pause game">II</button>
         </div>
       </div>
       <div class="hud-powerups" aria-live="polite"></div>
@@ -103,6 +110,7 @@ export class HUD {
     this.toastsEl = this.el.querySelector('.toasts')!;
     this.powerUpsEl = this.el.querySelector('.hud-powerups')!;
     this.vacancyEl = this.el.querySelector('.hud-vacancy')!;
+    this.el.querySelector<HTMLButtonElement>('.hud-pause')?.addEventListener('click', () => onPause?.());
   }
 
   show(): void {
@@ -117,7 +125,9 @@ export class HUD {
   setLevel(info: HudLevelInfo): void {
     this.levelNumber = info.levelNumber;
     this.levelCount = info.levelCount;
-    this.el.dataset.era = info.eraLabel.slice(0, 4);
+    this.el.dataset.era = info.eraId;
+    this.el.style.setProperty('--era-accent', info.accent);
+    this.el.style.setProperty('--era-secondary', info.accentSecondary);
     this.eraEl.textContent = info.eraLabel;
     this.levelEl.textContent =
       `LEVEL ${info.levelNumber} / ${info.levelCount}` +

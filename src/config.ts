@@ -3,7 +3,12 @@
  * Balance changes should never require touching engine or system code.
  */
 export const CONFIG = {
-  canvas: { width: 960, height: 540 },
+  canvas: {
+    width: 960,
+    height: 540,
+    /** Backing-store multiplier: keeps canvas text and logos crisp when the stage is scaled. */
+    renderScale: 2,
+  },
 
   /** Screen-space y of the ground surface. */
   groundY: 420,

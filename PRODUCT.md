@@ -12,7 +12,7 @@ Tech workers and people job-hunting in technology, playing a browser-based arcad
 
 ## Product Purpose
 
-Career Survival is a satirical 2D platformer about surviving the evolution of the IT job market from 1998 through 2010 to 2026. Players run through recruitment hazards, collect technologies and knowledge fragments, and receive an unpredictable market outcome. Success means a readable, replayable game that makes the changing eras and the humor clear while making collected knowledge worth revisiting.
+Candidate Rush is a satirical 2D platformer about surviving the evolution of the IT job market from 1998 through 2010 to 2026. Players run through recruitment hazards, collect technologies and knowledge fragments, and receive an unpredictable market outcome. Success means a readable, replayable game that makes the changing eras and the humor clear while making collected knowledge worth revisiting.
 
 ## Positioning
 
@@ -20,7 +20,7 @@ Career roles affect flavor text and collectible frequency, not eligibility or jo
 
 ## Operating Context
 
-The game runs in a browser as a landscape, keyboard-first desktop experience with no accounts or backend. Its fixed 960×540 game viewport scales to the available browser window. Role selection, difficulty, best scores, discoveries, achievements, profile statistics, and recent outcomes persist in localStorage.
+The game runs in a browser with no accounts or backend. It is keyboard-first and phone-first: every action is keyboard-reachable, and phones get auto-detected on-screen controls with a manual Auto/On/Off toggle. The 960×540 game world is letterboxed inside a responsive viewport; HTML interface is sized in device pixels with touch-friendly targets. Role selection, difficulty, best scores, discoveries, achievements, profile statistics, and recent outcomes persist in localStorage.
 
 ## Capabilities and Constraints
 
@@ -34,7 +34,7 @@ The game runs in a browser as a landscape, keyboard-first desktop experience wit
 
 ## Brand Commitments
 
-- Product name: Career Survival.
+- Product name: Candidate Rush.
 - Satirical, playful voice about recruitment and the IT job market.
 - Preserve the pause copy: “Take a breather. The job market will wait. It has nothing else to do.”
 

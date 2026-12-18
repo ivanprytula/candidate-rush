@@ -52,7 +52,8 @@ export class LevelTransition {
     this.nextLabelEl.innerHTML = `Next up: <b>${info.nextEra}</b>`;
 
     showElement(this.el);
-    blurActive();
+    // Match the other overlays: keyboard focus lands on the primary action.
+    this.el.querySelector<HTMLButtonElement>('.tr-continue')?.focus({ preventScroll: true });
   }
 
   hide(): void {

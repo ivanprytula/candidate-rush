@@ -9,6 +9,11 @@ export const level2026: LevelConfig = {
   speed: 252,
   length: 11400,
   palette: '2026',
+  attractAd: {
+    kicker: 'NOW HIRING',
+    line: 'ENTRY LEVEL · 10 YRS EXP',
+    fine: 'Competitive salary. Competition not included.',
+  },
   eventChance: 0.25,
   maxEvents: 2,
   obstaclePool: [

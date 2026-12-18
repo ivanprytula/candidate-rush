@@ -105,11 +105,16 @@ export function isEscapeKey(e: Pick<KeyboardEvent, 'code' | 'key' | 'keyCode'>):
 export class Input {
   private readonly down = new Set<string>();
   private readonly justPressed = new Set<string>();
+  /** Actions driven by on-screen controls, kept separate from keyboard codes. */
+  private readonly virtualDown = new Set<Action>();
+  private readonly virtualJustPressed = new Set<Action>();
   /** When true, Tab is prevented from moving focus out of the page. */
   private trapTab = false;
   private onEscape: (() => void) | null = null;
-  /** Prevents a single Escape event from firing in both window and document listeners. */
+  /** Prevents one Escape event from firing in both window and document listeners. */
   private readonly handledEscapeEvents = new WeakSet<Event>();
+  /** Tracks whether Escape keydown already handled this physical key press. */
+  private escapePressHandled = false;
 
   constructor(private readonly target: Window) {
     // Capture at both levels for browsers/embedders that dispatch keyboard
@@ -117,6 +122,7 @@ export class Input {
     this.target.addEventListener('keydown', this.onKeyDown, true);
     this.target.document.addEventListener('keydown', this.onDocumentKeyDown, true);
     this.target.addEventListener('keyup', this.onKeyUp);
+    this.target.document.addEventListener('keyup', this.onDocumentKeyUp, true);
     this.target.addEventListener('blur', this.onWindowBlur);
   }
 
@@ -124,12 +130,14 @@ export class Input {
     this.target.removeEventListener('keydown', this.onKeyDown, true);
     this.target.document.removeEventListener('keydown', this.onDocumentKeyDown, true);
     this.target.removeEventListener('keyup', this.onKeyUp);
+    this.target.document.removeEventListener('keyup', this.onDocumentKeyUp, true);
     this.target.removeEventListener('blur', this.onWindowBlur);
     this.clear();
   }
 
-  /** True while any key mapped to the action is held down. */
+  /** True while any key or virtual control mapped to the action is held down. */
   isDown(action: Action): boolean {
+    if (this.virtualDown.has(action)) return true;
     for (const code of ACTION_CODES[action]) {
       if (this.down.has(code)) return true;
     }
@@ -137,11 +145,16 @@ export class Input {
   }
 
   /**
-   * Returns true once per key press mapped to the action and consumes the
-   * press so it cannot trigger again on the next simulation step.
+   * Returns true once per press mapped to the action and consumes the press so
+   * it cannot trigger again on the next simulation step. Keyboard and virtual
+   * presses share this edge-triggered queue.
    */
   consumePress(action: Action): boolean {
     let found = false;
+    if (this.virtualJustPressed.has(action)) {
+      found = true;
+      this.virtualJustPressed.delete(action);
+    }
     for (const code of ACTION_CODES[action]) {
       if (this.justPressed.has(code)) {
         found = true;
@@ -151,15 +164,39 @@ export class Input {
     return found;
   }
 
+  /**
+   * Begin a virtual hold (on-screen button pressed). Re-presses while already
+   * held do not queue another edge, matching keyboard `keydown` repeat rules.
+   */
+  pressAction(action: Action): void {
+    if (this.virtualDown.has(action)) return;
+    this.virtualDown.add(action);
+    this.virtualJustPressed.add(action);
+  }
+
+  /** End a virtual hold (on-screen button released or cancelled). */
+  releaseAction(action: Action): void {
+    this.virtualDown.delete(action);
+  }
+
+  /** Queue a one-shot virtual press without holding the action down. */
+  tapAction(action: Action): void {
+    this.virtualJustPressed.add(action);
+  }
+
   /** Clear edge-triggered presses. Called at the end of every simulation step. */
   endFrame(): void {
     this.justPressed.clear();
+    this.virtualJustPressed.clear();
   }
 
   /** Clear all key state (window blur / restart). */
   clear(): void {
     this.down.clear();
     this.justPressed.clear();
+    this.escapePressHandled = false;
+    this.virtualDown.clear();
+    this.virtualJustPressed.clear();
   }
 
   /**
@@ -193,7 +230,20 @@ export class Input {
     e.preventDefault();
     if (this.handledEscapeEvents.has(e)) return;
     this.handledEscapeEvents.add(e);
-    if (!e.repeat) this.onEscape?.();
+    if (!e.repeat) {
+      this.escapePressHandled = true;
+      this.onEscape?.();
+    }
+  }
+
+  private handleEscapeRelease(e: KeyboardEvent): void {
+    e.preventDefault();
+    if (this.handledEscapeEvents.has(e)) return;
+    this.handledEscapeEvents.add(e);
+    // Some browser/host combinations may deliver keyup but swallow keydown.
+    // Fall back to keyup so Escape still has an effect.
+    if (!this.escapePressHandled) this.onEscape?.();
+    this.escapePressHandled = false;
   }
 
   private readonly onKeyDown = (e: KeyboardEvent): void => {
@@ -204,19 +254,22 @@ export class Input {
 
     const code = resolveKeyCode(e);
     // Keep focus in the page during play; menus and overlays keep native Tab.
+    // Cycle through every actionable toast link, not just the first one.
     if (code === 'Tab' && this.trapTab) {
-      const link = this.target.document.querySelector<HTMLAnchorElement>(
-        '.toasts .toast:not(.toast-out) .toast-link',
+      e.preventDefault();
+      const links = Array.from(
+        this.target.document.querySelectorAll<HTMLAnchorElement>(
+          '.toasts .toast:not(.toast-out) .toast-link',
+        ),
       );
-      if (link) {
-        e.preventDefault();
-        if (this.target.document.activeElement === link) {
-          this.target.document.getElementById('game')?.focus({ preventScroll: true });
-        } else {
-          link.focus({ preventScroll: true });
-        }
+      const active = this.target.document.activeElement;
+      const index = links.indexOf(active as HTMLAnchorElement);
+      if (index >= 0 && index < links.length - 1) {
+        links[index + 1].focus({ preventScroll: true });
+      } else if (links.length > 0 && index < 0) {
+        links[0].focus({ preventScroll: true });
       } else {
-        e.preventDefault();
+        this.target.document.getElementById('game')?.focus({ preventScroll: true });
       }
       return;
     }
@@ -243,7 +296,16 @@ export class Input {
   };
 
   private readonly onKeyUp = (e: KeyboardEvent): void => {
+    if (isEscapeKey(e)) {
+      this.handleEscapeRelease(e);
+      return;
+    }
     this.down.delete(resolveKeyCode(e));
+  };
+
+  /** Document-level fallback for hosts that don't bubble keyup to window. */
+  private readonly onDocumentKeyUp = (e: KeyboardEvent): void => {
+    if (isEscapeKey(e)) this.handleEscapeRelease(e);
   };
 
   private readonly onWindowBlur = (): void => {

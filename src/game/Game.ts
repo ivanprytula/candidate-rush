@@ -10,6 +10,7 @@ import type { ChallengePickup } from '../entities/ChallengePickup';
 import { Player } from '../entities/Player';
 import { LEVELS, type LevelConfig } from '../levels';
 import { Renderer } from '../render/Renderer';
+import { getPalette } from '../render/Palette';
 import { createSpriteRegistry } from '../render/sprites';
 import { Store, type RunRecord } from '../storage';
 import { possibleCombinationBonus } from '../content/knowledgeGraph';
@@ -29,7 +30,7 @@ import { PowerUpSystem } from '../systems/PowerUpSystem';
 import { ScoringSystem } from '../systems/ScoringSystem';
 import { SpawnSystem } from '../systems/SpawnSystem';
 import { generateVacancy, type Vacancy } from '../systems/VacancySystem';
-import { createUI, type ToastInput, type UIBundle } from '../ui';
+import { createUI, type ToastInput, type TouchMode, type UIBundle } from '../ui';
 import { Camera } from './Camera';
 import { aabbOverlap, clamp } from './Collision';
 import { GameLoop } from './GameLoop';
@@ -108,11 +109,12 @@ export class Game {
     if (!ctx) throw new Error('2D canvas context is not available');
     const width = CONFIG.canvas.width;
     const height = CONFIG.canvas.height;
-    options.canvas.width = width;
-    options.canvas.height = height;
+    const renderScale = CONFIG.canvas.renderScale;
+    options.canvas.width = width * renderScale;
+    options.canvas.height = height * renderScale;
 
     this.canvas = options.canvas;
-    this.renderer = new Renderer(ctx, width, height, createSpriteRegistry());
+    this.renderer = new Renderer(ctx, width, height, createSpriteRegistry(), renderScale);
     this.input = options.input;
     this.input.setEscapeHandler(() => this.handleEscape());
     this.store = options.store ?? new Store();
@@ -129,7 +131,12 @@ export class Game {
       onReplay: () => this.replay(),
       onChangeCareer: () => this.changeCareer(),
       onContinueTransition: () => this.advanceLevel(),
-    });
+      onTouchMode: (mode: TouchMode) => {
+        this.ui.touchControls.setMode(mode);
+        this.ui.pause.setTouchMode(mode);
+      },
+      onPause: () => this.pause(),
+    }, this.input);
     this.loop = new GameLoop(
       CONFIG.fixedDt,
       (dt) => this.update(dt),
@@ -148,6 +155,7 @@ export class Game {
 
   /** Auto-pause when the browser window loses focus. */
   onWindowBlur(): void {
+    this.ui.touchControls.releaseAll();
     if (this.state === 'PLAYING') this.pause();
   }
 
@@ -165,6 +173,7 @@ export class Game {
   private setState(next: GameState): void {
     this.state = next;
     this.input.setTabTrap(next === 'PLAYING');
+    this.ui.touchControls.sync(next);
     // Keep keyboard events inside the game document after clicking Start,
     // resuming, or dismissing a dialog. Some browsers otherwise leave focus
     // on body after the overlay button is hidden.
@@ -268,8 +277,12 @@ export class Game {
     this.powerUps = spawn.powerUps;
     this.challenges = spawn.challenges;
 
+    const palette = getPalette(level.palette);
     this.ui.hud.setLevel({
+      eraId: level.id,
       eraLabel: level.eraLabel,
+      accent: palette.accent,
+      accentSecondary: palette.accentSecondary,
       levelNumber: this.levelIndex + 1,
       levelCount: LEVELS.length,
       milestoneFractions: level.milestones.map((m) => m.x / level.length),
@@ -309,6 +322,7 @@ export class Game {
   private pause(): void {
     if (this.state !== 'PLAYING') return;
     this.setState('PAUSED');
+    this.ui.pause.setTouchMode(this.ui.touchControls.getMode());
     this.ui.pause.show();
   }
 
@@ -410,7 +424,8 @@ export class Game {
     this.ui.knowledgeJournal.hide();
     this.setState(this.journalReturnState);
     if (this.journalReturnState === 'PAUSED') this.ui.pause.focusJournal();
-    else this.ui.gameOver.focusJournal();
+    // On results, Enter means "Run again" — focus that button so the hint holds.
+    else this.ui.gameOver.focusReplay();
   }
 
   private replay(): void {
@@ -842,15 +857,19 @@ export class Game {
   }
 
   private renderAttract(): void {
-    const paletteId = LEVELS[LEVELS.length - 1].palette;
-    const drift = this.elapsed * 46;
+    // The title cabinet cycles through the three eras behind the marquee.
+    const eraIndex = Math.floor(this.elapsed / 9) % LEVELS.length;
+    const level = LEVELS[eraIndex];
+    this.ui.mainMenu.setEra(eraIndex);
+    const drift = this.elapsed * 34;
+    const bob = Math.sin(this.elapsed * 3.2) * 2;
     const r = this.renderer;
-    r.drawBackdrop(paletteId, drift, this.elapsed);
-    r.drawGround(paletteId, drift);
+    r.drawBackdrop(level.palette, drift, this.elapsed, 0.22);
+    r.drawGround(level.palette, drift);
     r.drawPlayer(
       {
         x: CONFIG.player.screenX,
-        y: CONFIG.groundY - CONFIG.player.height,
+        y: CONFIG.groundY - CONFIG.player.height + bob,
         w: CONFIG.player.width,
         h: CONFIG.player.height,
         grounded: true,

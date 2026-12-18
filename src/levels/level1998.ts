@@ -9,6 +9,11 @@ export const level1998: LevelConfig = {
   speed: 176,
   length: 4800,
   palette: '1998',
+  attractAd: {
+    kicker: 'NOW HIRING',
+    line: 'WEBMASTER',
+    fine: 'HTML 4.0, Perl, and the office printer.',
+  },
   eventChance: 0.15,
   maxEvents: 1,
   obstaclePool: ['paperwork', 'portfolio-stack', 'calendar-wall', 'unrealistic-requirements', 'layoffs', 'hiring-freeze'],

@@ -210,6 +210,10 @@ export class GameOver {
     this.cardEl.querySelector<HTMLButtonElement>('[data-act="journal"]')?.focus({ preventScroll: true });
   }
 
+  focusReplay(): void {
+    this.cardEl.querySelector<HTMLButtonElement>('[data-act="replay"]')?.focus({ preventScroll: true });
+  }
+
   get visible(): boolean {
     return isShown(this.el);
   }

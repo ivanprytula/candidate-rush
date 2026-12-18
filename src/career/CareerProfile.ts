@@ -12,6 +12,8 @@ export interface CareerDef {
   name: string;
   /** Satirical one-liner shown in the career picker. */
   tagline: string;
+  /** Second, market-facing quip shown only in the applicant file. */
+  marketRead: string;
   /** The role nudges these collectibles to appear more often; none are required. */
   contextCollectibles: string[];
 }

@@ -1,5 +1,5 @@
 ---
-name: Career Survival
+name: Candidate Rush
 description: A shareware arcade job hunt that grows stranger as recruitment software takes over.
 colors:
   ink: "#17211d"
@@ -28,14 +28,19 @@ typography:
     fontWeight: 400
     lineHeight: 1.1
   body:
-    fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    fontFamily: "'IBM Plex Sans', system-ui, sans-serif"
     fontSize: "13px"
     fontWeight: 400
     lineHeight: 1.4
+  file-prose:
+    fontFamily: "'IBM Plex Serif', Georgia, serif"
+    fontSize: "11px"
+    fontWeight: 400
+    lineHeight: 1.4
   label:
-    fontFamily: "'Courier New', ui-monospace, Menlo, Consolas, monospace"
+    fontFamily: "'IBM Plex Mono', ui-monospace, monospace"
     fontSize: "9px"
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.2
 components:
   button-primary:
@@ -74,19 +79,19 @@ components:
     padding: "4px 8px"
 ---
 
-# Design System: Career Survival
+# Design System: Candidate Rush
 
 ## Overview
 
 **Creative North Star: “The Shareware Hiring Machine”**
 
-Career Survival starts as a warm 1998 shareware platformer and becomes increasingly occupied by the artificial machinery of hiring. Each era changes the scenery and its material cues—paper CVs and beige computers, portal-era offices, then server rooms and synthetic status lights—without changing the candidate or making the playfield harder to read.
+Candidate Rush starts as a warm 1998 shareware platformer and becomes increasingly occupied by the artificial machinery of hiring. Each era changes the scenery and its material cues—paper CVs and beige computers, portal-era offices, then server rooms and synthetic status lights—without changing the candidate or making the playfield harder to read.
 
 The HTML interface borrows from game packaging, paper files, office slips, and red decision stamps. Canvas owns the scrolling world and illustrated game objects; HTML/CSS owns menus, reading, controls, and text-heavy states. The visual identity is arcade first, with recruitment bureaucracy as its satire—not an HR dashboard in costume.
 
 **Key Characteristics:**
 - Ink-dark game space, paper-colored documents, and a restrained rust stamp.
-- Shareware display lettering for the wordmark and major outcomes; workhorse sans-serif for reading.
+- Shareware display lettering for the wordmark and major outcomes; IBM Plex Sans for reading, Plex Serif for file prose and Plex Mono for measured labels.
 - A persistent candidate silhouette across all three eras.
 - Rectangular, purpose-driven controls and printed-file structures.
 - Role selection changes flavor and collectible weighting, never eligibility.
@@ -118,18 +123,20 @@ The interface palette uses warm paper and restrained rust against deep green-bla
 
 ## Typography
 
-**Display / Body / Label-Mono Fonts:** Bowlby One SC (self-hosted), system UI sans-serif, and Courier New for keys and measured data only. Display lettering is reserved for brand, screen titles, and large score/outcome moments; body copy remains conventional and readable.
+**Display / Body / File / Label Fonts:** Bowlby One SC (self-hosted) for the arcade voice, IBM Plex Sans for UI copy, IBM Plex Serif for printed-file prose, and IBM Plex Mono for keys and measured data. All four families are self-hosted, so the interface does not inherit the player's OS fonts. Display lettering is reserved for brand, screen titles, stamps and large score/outcome moments.
 
 ### Hierarchy
-- **Display** (Bowlby One SC, 23px, regular, 0.95 line-height): Wordmark and compact game titles.
-- **Headline** (Bowlby One SC, 31px, regular, 1.1 line-height): Major results and decision titles.
-- **Title** (system sans-serif, 13–25px, bold): Role and panel headings where display lettering would dominate.
-- **Body** (system sans-serif, 9–14px, 1.4–1.5 line-height): Supporting copy, descriptions, and definitions.
-- **Label** (Courier New, 7–10px, bold): Controls, score metadata, era tags, and compact technical labels.
+- **Display** (Bowlby One SC, 17–31px, regular, 0.95–1.1 line-height): Wordmark, cabinet marquee, stamps and major outcomes.
+- **Title** (IBM Plex Sans, 13–25px, 600–700): Role names, panel headings and buttons.
+- **Body** (IBM Plex Sans, 10–14px, 400–600, 1.4 line-height): Supporting copy, controls and metadata.
+- **File prose** (IBM Plex Serif, 10–12px, 400): Applicant-file jokes, definitions and long explanations.
+- **Label** (IBM Plex Mono, 7–10px, 600): Controls, scores, era tags, file references and compact technical labels.
 
 ## Layout
 
-The game remains a 960×540 landscape stage. `src/main.ts` scales it to the available client width and height with a 20px margin and a maximum scale of 1.5. Menus use a two-column role roster and candidate file; narrow layouts reduce spacing and move the role strip above the selected profile. Results, Profile, and Journal constrain height and scroll their reading content without hiding primary actions.
+The game remains a 960×540 landscape stage. `src/main.ts` scales it to the available client width and height with a 20px margin and a maximum scale of 1.5. The canvas renders at 2× and is downscaled, so canvas type and logos stay crisp.
+
+The main menu is an arcade cabinet with three fixed zones: a paper marquee, an attract-mode screen showing the live era world, and an ink control deck. The attract world cycles 1998 → 2010 → 2026; the marquee bulbs and the billboard advertisement follow the same era. A separate application screen holds the 5×2 applicant-card grid beside the selected applicant file, with market conditions and the submit action. Results, Profile, and Journal constrain height and scroll their reading content without hiding primary actions.
 
 The HUD uses a three-part top rail: era and level, four-stage recruitment journey, then score and fragments. The central play lane stays unobstructed. CSS adaptation points are 760px and 520px; the game remains keyboard-first and desktop-oriented.
 
@@ -150,8 +157,12 @@ The interface is square-edged and built from rectangular paper, files, status pl
 
 - **Primary button:** Rust fill, pale text, framed edge, and a 3px bottom border; it depresses on activation. The `PLAY` control is larger and uses the display face.
 - **Secondary button:** Raised ink fill with a full border and pale copy; used for resume alternatives, navigation, and controls.
-- **Career row:** Compact roster strip with a square role monogram, name, humorous tagline, and best score. Selected rows invert to paper.
-- **Candidate file:** Paper panel containing the same runner silhouette, role joke, role-context disclaimer, difficulty selector, best score, and the prominent `PLAY` action.
+- **Cabinet marquee:** Paper header with the Bowlby wordmark, edition line, and three era bulbs. Only the era currently on screen is lit.
+- **Attract billboard:** Slightly rotated paper advertisement mounted over the attract world. One absurd ad per era, with a rust kicker, display headline, serif fine print and an unpaid phone line.
+- **Career card:** Applicant ID card in a 5×2 grid: file code and best score on the top rule, a line role icon in the middle, name at the bottom. Selected cards invert to paper with a rust outline; no tagline is repeated from the file.
+- **Candidate file:** Paper panel containing the runner portrait, role name, one tagline, a market-read line, favored-tech chips with official marks, market-condition stamps, best score and a barcode footer. The submit action lives in the cabinet deck, not inside the file.
+- **Market-condition stamp:** Four tactile radio labels (Casual, Realistic, Capitalism, AI Apocalypse); the selected stamp fills rust and its description prints beneath.
+- **Technology mark:** Official brand SVG on a light plate for branded collectibles; abstract concepts keep the category-colored monogram.
 - **HUD:** Ink rail with era/level, four labeled recruitment stages, a thin progress track, tabular arcade score, fragment shard, and temporary paper-slip toasts.
 - **Pause plate:** Dark native-game overlay with visible scenery, a stamped pause mark, resume, Journal, controls, restart, and home actions.
 - **Knowledge entry:** Paper index grouped by parent technology. Native disclosure rows reveal full definitions, related material, and references.
@@ -166,6 +177,8 @@ The interface is square-edged and built from rectangular paper, files, status pl
 - **Do** keep roles as flavor and collectible-frequency context, not builds or employment gates.
 - **Do** keep long explanations in results and the Knowledge Journal.
 - **Do** preserve a visible game world behind pause and event overlays.
+- **Do** keep the attract world visible behind the title cabinet and let the era drive the bulbs and billboard.
+- **Do** give each career card one job: identify the role and its best score. The file carries the joke.
 
 ### Don't:
 - **Don't** turn the interface into an HR dashboard or a generic pixel-art template.
@@ -173,3 +186,5 @@ The interface is square-edged and built from rectangular paper, files, status pl
 - **Don't** add glow as a general-purpose accent or decorative interface gradients.
 - **Don't** imply that score, role, technology, or fragments guarantee an offer.
 - **Don't** place long definitions or dense notifications over active gameplay.
+- **Don't** repeat a role tagline or best score in both the roster and the file.
+- **Don't** put a moving ticker at the bottom of the cabinet; the billboard and marquee carry the motion.

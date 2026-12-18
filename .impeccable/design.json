@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-18T00:00:00Z",
-  "title": "Design System: Career Survival",
+  "title": "Design System: Candidate Rush",
   "extensions": {
     "colorMeta": {
       "ink": {
@@ -45,12 +45,12 @@
         "purpose": "Large result and market-decision headlines."
       },
       "body": {
-        "displayName": "Workhorse Sans",
-        "purpose": "Role copy, instructions, dialogue, and knowledge definitions."
+        "displayName": "IBM Plex Sans",
+        "purpose": "Role copy, instructions, controls, dialogue, and menu labels."
       },
       "label": {
-        "displayName": "Measured Label",
-        "purpose": "Keys, scores, short statuses, and compact technical metadata."
+        "displayName": "IBM Plex Mono",
+        "purpose": "Keys, scores, file codes, short statuses, and compact technical metadata."
       }
     },
     "shadows": [
@@ -116,12 +116,12 @@
       "css": ".ds-btn-secondary { min-height: 38px; padding: 8px 13px; border: 1px solid #716a52; border-bottom: 3px solid #4d4a3b; background: #303b33; color: #f0e7ce; font: 750 12px system-ui, sans-serif; } .ds-btn-secondary:hover { background: #3a493d; } .ds-btn-secondary:focus-visible { outline: 3px solid #e2b765; outline-offset: 3px; } .ds-btn-secondary:active { transform: translateY(2px); border-bottom-width: 1px; }"
     },
     {
-      "name": "Role Roster Row",
+      "name": "Career Card",
       "kind": "custom",
-      "refersTo": "career-row",
-      "description": "A selectable archetype with its best score and humorous line.",
-      "html": "<button class=\"ds-role-row\"><span class=\"ds-role-mark\">BE</span><span><b>Backend Developer</b><small>Keeps the lights on, then gets paged for the lights.</small></span><strong>451</strong></button>",
-      "css": ".ds-role-row { display: grid; width: 100%; min-height: 32px; grid-template-columns: 25px minmax(0, 1fr) auto; align-items: center; gap: 7px; padding: 3px 7px; border: 0; border-bottom: 1px solid #39443b; background: transparent; color: #efe5cc; text-align: left; } .ds-role-row:hover { background: #29352d; } .ds-role-row[aria-pressed='true'] { background: #e5d7b5; color: #17211d; } .ds-role-mark { display: grid; width: 25px; height: 24px; place-items: center; background: #c5ac72; color: #262c23; font: 700 9px 'Courier New', monospace; }"
+      "refersTo": "career-card",
+      "description": "Applicant ID card with a role icon, file code and best score. The selected card inverts to paper; the tagline lives only in the applicant file.",
+      "html": "<button class=\"ds-career-card\" aria-pressed=\"true\"><span class=\"ds-card-top\"><span>FE</span><span>387</span></span><span class=\"ds-card-icon\">▣</span><span class=\"ds-card-name\">Frontend Developer</span></button>",
+      "css": ".ds-career-card { display: grid; min-height: 84px; grid-template-rows: auto 1fr auto; align-items: center; gap: 3px; padding: 6px 7px; border: 1px solid #4b5449; background: #222c25; color: #e9dfc7; text-align: left; } .ds-career-card .ds-card-top { display: flex; justify-content: space-between; color: #8f957f; font: 600 7px 'IBM Plex Mono', monospace; } .ds-career-card .ds-card-icon { justify-self: center; color: #d9b866; font-size: 22px; } .ds-career-card .ds-card-name { font: 600 9px/1.1 'IBM Plex Sans', sans-serif; text-align: center; } .ds-career-card[aria-pressed='true'] { background: #e5d7b5; color: #17211d; box-shadow: inset 0 0 0 2px #d3b46d; }"
     },
     {
       "name": "Recruitment Journey",
@@ -150,10 +150,10 @@
   ],
   "narrative": {
     "northStar": "The Shareware Hiring Machine",
-    "overview": "Career Survival starts as a warm 1998 shareware platformer and becomes increasingly occupied by the artificial machinery of hiring. Each era changes the scenery and its material cues—paper CVs and beige computers, portal-era offices, then server rooms and synthetic status lights—without changing the candidate or making the playfield harder to read.\n\nThe HTML interface borrows from game packaging, paper files, office slips, and red decision stamps. Canvas owns the scrolling world and illustrated game objects; HTML/CSS owns menus, reading, controls, and text-heavy states. The visual identity is arcade first, with recruitment bureaucracy as its satire—not an HR dashboard in costume.",
+    "overview": "Candidate Rush starts as a warm 1998 shareware platformer and becomes increasingly occupied by the artificial machinery of hiring. Each era changes the scenery and its material cues—paper CVs and beige computers, portal-era offices, then server rooms and synthetic status lights—without changing the candidate or making the playfield harder to read.\n\nThe HTML interface borrows from game packaging, paper files, office slips, and red decision stamps. Canvas owns the scrolling world and illustrated game objects; HTML/CSS owns menus, reading, controls, and text-heavy states. The visual identity is arcade first, with recruitment bureaucracy as its satire—not an HR dashboard in costume.",
     "keyCharacteristics": [
       "Ink-dark game space, paper-colored documents, and a restrained rust stamp.",
-      "Shareware display lettering for the wordmark and major outcomes; workhorse sans-serif for reading.",
+      "Shareware display lettering for the wordmark and major outcomes; IBM Plex Sans for reading, Plex Serif for file prose and Plex Mono for measured labels.",
       "A persistent candidate silhouette across all three eras.",
       "Rectangular, purpose-driven controls and printed-file structures.",
       "Role selection changes flavor and collectible weighting, never eligibility."
@@ -175,14 +175,18 @@
       "Do use the rust primary action for the main action and decision stamps.",
       "Do keep roles as flavor and collectible-frequency context, not builds or employment gates.",
       "Do keep long explanations in results and the Knowledge Journal.",
-      "Do preserve a visible game world behind pause and event overlays."
+      "Do preserve a visible game world behind pause and event overlays.",
+      "Do keep the attract world visible behind the title cabinet and let the era drive the bulbs and billboard.",
+      "Do give each career card one job: identify the role and its best score. The file carries the joke."
     ],
     "donts": [
       "Don't turn the interface into an HR dashboard or a generic pixel-art template.",
       "Don't use monospace for body copy or display lettering.",
       "Don't add glow as a general-purpose accent or decorative interface gradients.",
       "Don't imply that score, role, technology, or fragments guarantee an offer.",
-      "Don't place long definitions or dense notifications over active gameplay."
+      "Don't place long definitions or dense notifications over active gameplay.",
+      "Don't repeat a role tagline or best score in both the roster and the file.",
+      "Don't put a moving ticker at the bottom of the cabinet; the billboard and marquee carry the motion."
     ]
   }
 }

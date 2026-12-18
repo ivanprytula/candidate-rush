@@ -21,6 +21,9 @@ export interface Palette {
   groundTop: string;
   groundMark: string;
   groundGlow: string | null;
+  /** HUD accent for current/completed progress in this era. */
+  accent: string;
+  accentSecondary: string;
 }
 
 export const PALETTES: Record<string, Palette> = {
@@ -42,6 +45,8 @@ export const PALETTES: Record<string, Palette> = {
     groundTop: '#c58e50',
     groundMark: '#4a5043',
     groundGlow: null,
+    accent: '#e2b765',
+    accentSecondary: '#d2c19a',
   },
   /** 2010: washed-out glass, portal blue and grey office infrastructure. */
   '2010': {
@@ -61,6 +66,8 @@ export const PALETTES: Record<string, Palette> = {
     groundTop: '#91a99a',
     groundMark: '#54625a',
     groundGlow: null,
+    accent: '#a6c1b4',
+    accentSecondary: '#d0d5bd',
   },
   /** 2026: synthetic dusk, hard coral decisions and artificial lime status. */
   '2026': {
@@ -80,6 +87,8 @@ export const PALETTES: Record<string, Palette> = {
     groundTop: '#bd5b49',
     groundMark: '#585a43',
     groundGlow: null,
+    accent: '#cf7058',
+    accentSecondary: '#b9cf6c',
   },
 };
 

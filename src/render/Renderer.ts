@@ -3,6 +3,8 @@ import type { CollectibleDef } from '../content/collectibles';
 import type { FragmentDef } from '../content/knowledge';
 import type { ObstacleDef } from '../content/obstacles';
 import type { PowerUpType } from '../content/powerUps';
+import { LogoRegistry } from './LogoRegistry';
+import { TECH_LOGO_IDS } from './logos';
 import { getPalette, TECH_COLORS } from './Palette';
 import { drawPillText, type SpriteRegistry } from './Sprite';
 
@@ -27,20 +29,124 @@ const TIE = '#bd5b49';
 const PANTS = '#344b43';
 const SHOE = '#e8dfc7';
 
+/** Optional background props for an era. Eras without an entry get none. */
+type PropDrawer = (
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  alpha: number,
+  time: number,
+) => void;
+
+const ENVIRONMENT_PROPS: Record<string, PropDrawer> = {
+  '1998': (ctx, x, alpha) => {
+    // A squat beige CRT and dot-matrix printer give this era its silhouette.
+    ctx.globalAlpha = 0.54 * (1 - alpha);
+    ctx.fillStyle = '#4d3b31';
+    ctx.fillRect(x + 50, 280, 76, 61);
+    ctx.fillStyle = '#d5bd8d';
+    ctx.fillRect(x + 54, 276, 68, 51);
+    ctx.fillStyle = '#263a32';
+    ctx.fillRect(x + 61, 283, 54, 34);
+    ctx.fillStyle = '#a8c170';
+    ctx.fillRect(x + 66, 289, 22, 2);
+    ctx.fillRect(x + 66, 296, 35, 2);
+    ctx.fillRect(x + 66, 303, 28, 2);
+    ctx.fillStyle = '#d5bd8d';
+    ctx.fillRect(x + 81, 327, 16, 8);
+    ctx.fillRect(x + 68, 335, 42, 4);
+    // Printer paper rises out of the tray as the portals begin to appear.
+    ctx.globalAlpha = 0.2 + alpha * 0.36;
+    ctx.fillStyle = '#d9c99f';
+    ctx.fillRect(x + 135, 312, 43, 52);
+    ctx.fillStyle = '#9b5b3e';
+    for (let row = 0; row < 4; row++) ctx.fillRect(x + 141, 320 + row * 8, 28, 2);
+    ctx.fillRect(x + 129, 357, 55, 7);
+  },
+  '2010': (ctx, x, alpha) => {
+    // Glass office partitions and portal windows replace the desktop tower.
+    ctx.globalAlpha = 0.4 * (1 - alpha);
+    ctx.fillStyle = '#304448';
+    ctx.fillRect(x + 25, 255, 112, 108);
+    ctx.fillStyle = '#b5c9b8';
+    ctx.fillRect(x + 31, 263, 44, 75);
+    ctx.fillStyle = '#799b9c';
+    ctx.fillRect(x + 81, 263, 48, 75);
+    ctx.fillStyle = '#e6e0c8';
+    ctx.fillRect(x + 37, 272, 32, 4);
+    ctx.fillRect(x + 37, 283, 23, 3);
+    ctx.fillRect(x + 37, 294, 28, 3);
+    ctx.fillStyle = '#a8c170';
+    ctx.fillRect(x + 85, 273, 35, 7);
+    ctx.fillStyle = '#bd5b49';
+    ctx.fillRect(x + 85, 287, 29, 7);
+    ctx.fillStyle = '#e6e0c8';
+    ctx.fillRect(x + 85, 302, 38, 3);
+    // Little inbox windows multiply late in the level.
+    ctx.globalAlpha = 0.18 + alpha * 0.34;
+    ctx.fillStyle = '#d8dfc7';
+    for (let row = 0; row < 3; row++) {
+      for (let column = 0; column < 4; column++) {
+        ctx.fillRect(x + 154 + column * 25, 291 + row * 15, 17, 7);
+      }
+    }
+  },
+  '2026': (ctx, x, alpha, time) => {
+    // The office furniture recedes; server racks and scoreless status lights take over.
+    ctx.globalAlpha = 0.36 * (1 - alpha);
+    ctx.fillStyle = '#24283a';
+    ctx.fillRect(x + 20, 326, 126, 9);
+    ctx.fillRect(x + 39, 335, 7, 29);
+    ctx.fillRect(x + 120, 335, 7, 29);
+    ctx.fillRect(x + 61, 282, 50, 39);
+    ctx.fillStyle = '#8b8b79';
+    ctx.fillRect(x + 67, 288, 38, 25);
+
+    ctx.globalAlpha = 0.2 + alpha * 0.5;
+    ctx.fillStyle = '#171d2d';
+    ctx.fillRect(x + 165, 230, 54, 134);
+    ctx.fillRect(x + 226, 251, 49, 113);
+    ctx.strokeStyle = '#d0cc91';
+    ctx.lineWidth = 2;
+    for (let row = 0; row < 5; row++) {
+      const y = 239 + row * 23;
+      ctx.strokeRect(x + 171, y, 41, 16);
+      ctx.fillStyle = Math.sin(time * 3.5 + row + x) > -0.25 ? '#b9cf6c' : '#c36a52';
+      ctx.fillRect(x + 200, y + 6, 5, 5);
+      ctx.fillStyle = '#252b39';
+      ctx.fillRect(x + 233, y + 4, 33, 2);
+      ctx.fillRect(x + 233, y + 10, 24, 2);
+    }
+    ctx.globalAlpha = 0.24 * alpha;
+    ctx.fillStyle = '#c35b49';
+    ctx.fillRect(x + 181, 220, 22, 7);
+    ctx.fillStyle = '#b9cf6c';
+    ctx.fillRect(x + 245, 242, 14, 6);
+  },
+};
+
+/** Full-screen tint layered over the era transition, if the era defines one. */
+const ENVIRONMENT_TINT: Record<string, string> = { '2026': '#cf7656' };
+
 /**
  * Low-level canvas drawing for the world: parallax backdrop, ground, entities
  * and the placeholder player. Camera translation is applied by withWorld().
  */
 export class Renderer {
+  private readonly logos = new LogoRegistry();
+
   constructor(
     readonly ctx: CanvasRenderingContext2D,
     readonly width: number,
     readonly height: number,
     readonly sprites: SpriteRegistry,
-  ) {}
+    readonly renderScale = 1,
+  ) {
+    this.logos.preload(TECH_LOGO_IDS);
+  }
 
+  /** Reset to logical 960×540 coordinates on the supersampled backing store. */
   resetTransform(): void {
-    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.ctx.setTransform(this.renderScale, 0, 0, this.renderScale, 0, 0);
   }
 
   clear(fill: string): void {
@@ -124,98 +230,21 @@ export class Renderer {
     const offset = ((cameraX * 0.62) % spacing + spacing) % spacing;
     const startX = -offset - spacing;
     const alpha = Math.max(0, Math.min(1, progress));
+    const drawProps = ENVIRONMENT_PROPS[paletteId];
 
-    for (let x = startX; x < this.width + spacing; x += spacing) {
-      ctx.save();
-      if (paletteId === '1998') {
-        // A squat beige CRT and dot-matrix printer give this era its silhouette.
-        ctx.globalAlpha = 0.54 * (1 - alpha);
-        ctx.fillStyle = '#4d3b31';
-        ctx.fillRect(x + 50, 280, 76, 61);
-        ctx.fillStyle = '#d5bd8d';
-        ctx.fillRect(x + 54, 276, 68, 51);
-        ctx.fillStyle = '#263a32';
-        ctx.fillRect(x + 61, 283, 54, 34);
-        ctx.fillStyle = '#a8c170';
-        ctx.fillRect(x + 66, 289, 22, 2);
-        ctx.fillRect(x + 66, 296, 35, 2);
-        ctx.fillRect(x + 66, 303, 28, 2);
-        ctx.fillStyle = '#d5bd8d';
-        ctx.fillRect(x + 81, 327, 16, 8);
-        ctx.fillRect(x + 68, 335, 42, 4);
-        // Printer paper rises out of the tray as the portals begin to appear.
-        ctx.globalAlpha = 0.2 + alpha * 0.36;
-        ctx.fillStyle = '#d9c99f';
-        ctx.fillRect(x + 135, 312, 43, 52);
-        ctx.fillStyle = '#9b5b3e';
-        for (let row = 0; row < 4; row++) ctx.fillRect(x + 141, 320 + row * 8, 28, 2);
-        ctx.fillRect(x + 129, 357, 55, 7);
-      } else if (paletteId === '2010') {
-        // Glass office partitions and portal windows replace the desktop tower.
-        ctx.globalAlpha = 0.4 * (1 - alpha);
-        ctx.fillStyle = '#304448';
-        ctx.fillRect(x + 25, 255, 112, 108);
-        ctx.fillStyle = '#b5c9b8';
-        ctx.fillRect(x + 31, 263, 44, 75);
-        ctx.fillStyle = '#799b9c';
-        ctx.fillRect(x + 81, 263, 48, 75);
-        ctx.fillStyle = '#e6e0c8';
-        ctx.fillRect(x + 37, 272, 32, 4);
-        ctx.fillRect(x + 37, 283, 23, 3);
-        ctx.fillRect(x + 37, 294, 28, 3);
-        ctx.fillStyle = '#a8c170';
-        ctx.fillRect(x + 85, 273, 35, 7);
-        ctx.fillStyle = '#bd5b49';
-        ctx.fillRect(x + 85, 287, 29, 7);
-        ctx.fillStyle = '#e6e0c8';
-        ctx.fillRect(x + 85, 302, 38, 3);
-        // Little inbox windows multiply late in the level.
-        ctx.globalAlpha = 0.18 + alpha * 0.34;
-        ctx.fillStyle = '#d8dfc7';
-        for (let row = 0; row < 3; row++) {
-          for (let column = 0; column < 4; column++) {
-            ctx.fillRect(x + 154 + column * 25, 291 + row * 15, 17, 7);
-          }
-        }
-      } else {
-        // The office furniture recedes; server racks and scoreless status lights take over.
-        ctx.globalAlpha = 0.36 * (1 - alpha);
-        ctx.fillStyle = '#24283a';
-        ctx.fillRect(x + 20, 326, 126, 9);
-        ctx.fillRect(x + 39, 335, 7, 29);
-        ctx.fillRect(x + 120, 335, 7, 29);
-        ctx.fillRect(x + 61, 282, 50, 39);
-        ctx.fillStyle = '#8b8b79';
-        ctx.fillRect(x + 67, 288, 38, 25);
-
-        ctx.globalAlpha = 0.2 + alpha * 0.5;
-        ctx.fillStyle = '#171d2d';
-        ctx.fillRect(x + 165, 230, 54, 134);
-        ctx.fillRect(x + 226, 251, 49, 113);
-        ctx.strokeStyle = '#d0cc91';
-        ctx.lineWidth = 2;
-        for (let row = 0; row < 5; row++) {
-          const y = 239 + row * 23;
-          ctx.strokeRect(x + 171, y, 41, 16);
-          ctx.fillStyle = Math.sin(time * 3.5 + row + x) > -0.25 ? '#b9cf6c' : '#c36a52';
-          ctx.fillRect(x + 200, y + 6, 5, 5);
-          ctx.fillStyle = '#252b39';
-          ctx.fillRect(x + 233, y + 4, 33, 2);
-          ctx.fillRect(x + 233, y + 10, 24, 2);
-        }
-        ctx.globalAlpha = 0.24 * alpha;
-        ctx.fillStyle = '#c35b49';
-        ctx.fillRect(x + 181, 220, 22, 7);
-        ctx.fillStyle = '#b9cf6c';
-        ctx.fillRect(x + 245, 242, 14, 6);
+    if (drawProps) {
+      for (let x = startX; x < this.width + spacing; x += spacing) {
+        ctx.save();
+        drawProps(ctx, x, alpha, time);
+        ctx.restore();
       }
-      ctx.restore();
     }
 
-    if (paletteId === '2026' && alpha > 0) {
+    const tint = ENVIRONMENT_TINT[paletteId];
+    if (tint && alpha > 0) {
       ctx.save();
       ctx.globalAlpha = alpha * 0.045;
-      ctx.fillStyle = '#cf7656';
+      ctx.fillStyle = tint;
       ctx.fillRect(0, 0, this.width, CONFIG.groundY);
       ctx.restore();
     }
@@ -330,19 +359,33 @@ export class Renderer {
       ctx.fillStyle = color;
       ctx.fillRect(x + 6, y + bob + 6, w - 12, h - 12);
     }
-    ctx.save();
-    ctx.fillStyle = '#17221e';
-    ctx.font = `900 ${Math.max(7, Math.floor(Math.min(w, h) * 0.25))}px system-ui, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(mark, Math.round(x + w / 2), Math.round(y + bob + h / 2));
-    ctx.restore();
+    const logoSize = Math.round(Math.min(w, h) * 0.66);
+    const logoX = x + (w - logoSize) / 2;
+    const logoY = y + bob + (h - logoSize) / 2;
+    if (this.logos.has(def.id)) {
+      ctx.fillStyle = '#f2e8cc';
+      ctx.strokeStyle = 'rgba(23, 33, 29, 0.6)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.rect(Math.round(logoX) - 3, Math.round(logoY) - 3, logoSize + 6, logoSize + 6);
+      ctx.fill();
+      ctx.stroke();
+      this.logos.draw(ctx, def.id, logoX, logoY, logoSize);
+    } else {
+      ctx.save();
+      ctx.fillStyle = '#17221e';
+      ctx.font = `900 ${Math.max(7, Math.floor(Math.min(w, h) * 0.25))}px 'IBM Plex Sans', system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(mark, Math.round(x + w / 2), Math.round(y + bob + h / 2));
+      ctx.restore();
+    }
 
     const label = def.rarity === 'special' ? `SPECIAL · ${def.name}` : def.name;
-    drawPillText(ctx, label, x + w / 2, y + bob - 13, {
+    drawPillText(ctx, label, x + w / 2, y + bob - 14, {
       color: '#f3e5bf',
-      size: 10,
-      bg: 'rgba(23,28,25,0.88)',
+      size: 11,
+      bg: 'rgba(23,28,25,0.9)',
     });
   }
 
@@ -382,11 +425,12 @@ export class Renderer {
     ctx.fillRect(ix + 3, iy + Math.round(s * 0.38), Math.max(4, s - 8), 2);
     ctx.fillRect(ix + 3, iy + Math.round(s * 0.62), Math.max(3, s - 11), 2);
 
-    const title = def.name.split(/\s+[—–-]\s+/, 1)[0].trim();
+    const title = def.shortName ?? def.name;
+    const maxChars = 17;
     const lines: string[] = [];
     let line = '';
     for (const word of title.split(/\s+/)) {
-      if (line && `${line} ${word}`.length > 12) {
+      if (line && `${line} ${word}`.length > maxChars) {
         lines.push(line);
         line = word;
       } else {
@@ -394,18 +438,17 @@ export class Renderer {
       }
     }
     if (line) lines.push(line);
-    const truncated = lines.length > 2;
     const visibleLines = lines.slice(0, 2);
-    if (truncated && visibleLines.length === 2) {
+    if (lines.length > 2) {
       const last = visibleLines[1];
-      visibleLines[1] = `${last.slice(0, Math.max(1, 11 - (last.length > 11 ? 1 : 0)))}…`;
+      visibleLines[1] = `${last.slice(0, maxChars - 1)}…`;
     }
     const label = visibleLines.join('\n');
-    const labelCenterY = y + bob - (visibleLines.length > 1 ? 19 : 14);
+    const labelCenterY = y + bob - (visibleLines.length > 1 ? 20 : 14);
     drawPillText(this.ctx, label, x + size / 2, labelCenterY, {
       color: '#fff2b3',
-      size: 9,
-      padX: 4,
+      size: 11,
+      padX: 5,
       bg: 'rgba(23,28,25,0.92)',
     });
   }
@@ -428,7 +471,7 @@ export class Renderer {
     ctx.lineWidth = 2;
     ctx.strokeRect(-size / 2 + 5, -size / 2 + 12, size - 10, size - 17);
     ctx.fillStyle = '#bd5b49';
-    ctx.font = '900 15px system-ui, sans-serif';
+    ctx.font = "900 15px 'IBM Plex Sans', system-ui, sans-serif";
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('?', 0, 4);
@@ -519,7 +562,7 @@ export class Renderer {
         ctx.fillStyle = '#a8c170';
         ctx.fillRect(px + 9, py + h - 11, 5, 3);
         ctx.fillStyle = '#f0d7a4';
-        ctx.font = 'bold 7px system-ui, sans-serif';
+        ctx.font = "bold 7px 'IBM Plex Sans', system-ui, sans-serif";
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('ATS', px + w / 2, py + h - 5);
@@ -542,7 +585,7 @@ export class Renderer {
         ctx.lineWidth = 2;
         ctx.strokeRect(-20, -7, 40, 14);
         ctx.fillStyle = '#bd5b49';
-        ctx.font = 'bold 7px system-ui, sans-serif';
+        ctx.font = "bold 7px 'IBM Plex Sans', system-ui, sans-serif";
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('FREE WORK', 0, 0);
@@ -558,7 +601,7 @@ export class Renderer {
         ctx.fillStyle = '#f0ddb4';
         ctx.fillRect(px + 9, py + 8, w - 17, h - 16);
         ctx.fillStyle = '#bd5b49';
-        ctx.font = 'bold 8px system-ui, sans-serif';
+        ctx.font = "bold 8px 'IBM Plex Sans', system-ui, sans-serif";
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('15+ YRS', px + w / 2, py + 16);
@@ -633,7 +676,7 @@ export class Renderer {
         ctx.fillStyle = '#d8e0cb';
         ctx.fillRect(px + 11, py + 10, w - 22, 27);
         ctx.fillStyle = '#bd5b49';
-        ctx.font = 'bold 6px system-ui, sans-serif';
+        ctx.font = "bold 6px 'IBM Plex Sans', system-ui, sans-serif";
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('FROZEN', px + w / 2, py + 20);

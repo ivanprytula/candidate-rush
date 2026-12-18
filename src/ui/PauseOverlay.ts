@@ -1,15 +1,25 @@
 import { blurActive, hideElement, isShown, showElement } from './dom';
+import type { TouchMode } from './TouchControls';
 
 export interface PauseCallbacks {
   onResume: () => void;
   onRestart: () => void;
   onHome: () => void;
   onJournal: () => void;
+  onTouchMode: (mode: TouchMode) => void;
 }
+
+const TOUCH_MODES: TouchMode[] = ['auto', 'on', 'off'];
+const TOUCH_LABELS: Record<TouchMode, string> = {
+  auto: 'Auto',
+  on: 'On',
+  off: 'Off',
+};
 
 /** Pause screen shown when ESC is pressed during play. */
 export class PauseOverlay {
   private readonly el: HTMLDivElement;
+  private touchMode: TouchMode = 'auto';
 
   constructor(root: HTMLElement, callbacks: PauseCallbacks) {
     this.el = document.createElement('div');
@@ -26,6 +36,7 @@ export class PauseOverlay {
           <button type="button" class="btn btn-primary" data-act="resume">Resume <span class="key">ESC</span></button>
           <button type="button" class="btn" data-act="journal">Knowledge journal</button>
           <button type="button" class="btn pause-controls-toggle" data-act="controls" aria-expanded="false" aria-controls="pause-controls">Controls</button>
+          <button type="button" class="btn pause-touch-toggle" data-act="touch-mode" aria-label="Touch controls mode">Touch controls: <b class="touch-mode-label">Auto</b></button>
           <button type="button" class="btn" data-act="restart">Restart run</button>
           <button type="button" class="btn" data-act="home">Home screen</button>
         </div>
@@ -34,6 +45,7 @@ export class PauseOverlay {
           <div><kbd>A</kbd> / <kbd>D</kbd><span>Steer</span></div>
           <div><kbd>S</kbd><span>Slide</span></div>
           <div><kbd>1</kbd>–<kbd>4</kbd><span>Answer recruiter</span></div>
+          <div><kbd>TOUCH</kbd><span>On-screen pad, or change it above</span></div>
         </div>
         <small class="pause-footnote">The application is still open. Probably.</small>
       </section>`;
@@ -59,6 +71,16 @@ export class PauseOverlay {
       controlsToggle.setAttribute('aria-expanded', String(!expanded));
       controlsPanel.classList.toggle('hidden', expanded);
     });
+    this.el.querySelector<HTMLButtonElement>('[data-act="touch-mode"]')?.addEventListener('click', () => {
+      const next = TOUCH_MODES[(TOUCH_MODES.indexOf(this.touchMode) + 1) % TOUCH_MODES.length];
+      callbacks.onTouchMode(next);
+    });
+  }
+
+  /** Reflect the persisted touch-control mode on the Pause button. */
+  setTouchMode(mode: TouchMode): void {
+    this.touchMode = mode;
+    this.el.querySelector<HTMLElement>('.touch-mode-label')?.replaceChildren(TOUCH_LABELS[mode]);
   }
 
   show(): void {

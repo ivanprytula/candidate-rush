@@ -1,0 +1,7 @@
+#!/bin/sh
+# Runs the same checks as CI before committing.
+set -e
+echo "▶ typecheck"
+npm run typecheck
+echo "▶ tests"
+npm test

@@ -5,7 +5,7 @@ primary_target: "src/ui/MainMenu.ts"
 related_targets: ["src/ui/HUD.ts","src/ui/PauseOverlay.ts","src/ui/GameOver.ts","src/ui/KnowledgeJournal.ts","src/render/Renderer.ts"]
 ---
 
-# Career Survival game experience
+# Candidate Rush game experience
 
 - **Scope:** Complete game UI redesign: main menu and role selection, gameplay HUD, Canvas world presentation, collectibles, obstacles, events, milestones, pause, transitions, results, profile, and Knowledge Journal.
 - **Mode:** Experience.

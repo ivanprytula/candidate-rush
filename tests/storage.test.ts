@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { LEGACY_SAVE_KEY, SAVE_KEY, V2_SAVE_KEY, V3_SAVE_KEY, Store } from '../src/storage';
+import {
+  LEGACY_SAVE_KEY,
+  PREVIOUS_SAVE_KEY,
+  SAVE_KEY,
+  V2_SAVE_KEY,
+  V3_SAVE_KEY,
+  Store,
+} from '../src/storage';
 
 class MemoryStorage {
   readonly map = new Map<string, string>();
@@ -105,6 +112,19 @@ describe('Store', () => {
     expect(migrated.totalInterviewsCompleted).toBe(0);
     expect(migrated.totalTechnologiesCollected).toBe(1);
     expect(migrated.totalFragmentsCollected).toBe(1);
+    expect(storage.map.has(SAVE_KEY)).toBe(true);
+  });
+
+  it('migrates the previous product-name v4 save into the Candidate Rush key', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(
+      PREVIOUS_SAVE_KEY,
+      JSON.stringify({ version: 4, lastCareerId: 'qa', highScores: { qa: 99 } }),
+    );
+
+    const migrated = new Store(storage);
+    expect(migrated.lastCareerId).toBe('qa');
+    expect(migrated.getHighScore('qa')).toBe(99);
     expect(storage.map.has(SAVE_KEY)).toBe(true);
   });
 

@@ -7,8 +7,18 @@ const stage = document.getElementById('stage') as HTMLElement;
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const uiRoot = document.getElementById('ui') as HTMLElement;
 
-/** Scale the fixed 960x540 stage so the whole game fits any desktop window. */
+/**
+ * Desktop: scale the fixed 960x540 stage to fit the window.
+ * Phones: CSS takes over — the stage fills the viewport and the canvas is
+ * letterboxed, while HTML UI is laid out in real device pixels.
+ */
+const compactQuery = window.matchMedia('(max-width: 760px), (orientation: portrait)');
+
 function fitStage(): void {
+  if (compactQuery.matches) {
+    stage.style.transform = '';
+    return;
+  }
   const margin = 20;
   const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
   const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
@@ -21,6 +31,7 @@ function fitStage(): void {
 }
 
 window.addEventListener('resize', fitStage);
+compactQuery.addEventListener?.('change', fitStage);
 fitStage();
 
 const input = new Input(window);

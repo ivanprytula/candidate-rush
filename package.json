@@ -1,17 +1,27 @@
 {
-  "name": "career-survival",
+  "name": "candidate-rush",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Career Survival — a satirical job-hunt platform runner through 1998, 2010 and 2026.",
+  "description": "Candidate Rush — a satirical job-hunt platform runner through 1998, 2010 and 2026.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:e2e:1998": "playwright test --grep @1998",
+    "test:e2e:2010": "playwright test --grep @2010",
+    "test:e2e:2026": "playwright test --grep @2026",
+    "test:e2e:levels": "playwright test --grep \"@1998|@2010|@2026\"",
+    "test:e2e:touch": "playwright test --project=mobile",
+    "test:e2e:keyboard": "playwright test --project=chromium --grep @keyboard",
+    "hooks:install": "git config core.hooksPath .githooks",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "typescript": "^5.7.2",
     "vite": "^6.0.5",
     "vitest": "^2.1.8"

@@ -1,4 +1,4 @@
-# Career Survival — Iteration 3
+# Candidate Rush — Iteration 3
 
 A satirical, browser-based 2D platform runner about the job hunt through three eras: **1998** (simpler times), **2010** (digital recruitment) and **2026** (AI, ATS, endless interviews, layoffs and unrealistic expectations).
 
@@ -12,9 +12,12 @@ npm run dev      # Vite dev server, usually http://localhost:5173
 npm run build    # type-check + production build into dist/
 npm run preview  # serve the production build
 npm test         # Vitest unit tests
+npm run typecheck
 ```
 
-No backend, database or accounts. Desktop browsers only (keyboard controls); external reading links open only when selected. Role selection, high scores, lifetime statistics, discoveries, achievements and the last 20 run outcomes are stored in `localStorage` under `career-survival.save.v4`; v1–v3 saves migrate automatically.
+`npm install` points git at `.githooks/` via the `prepare` script, so the pre-commit hook (typecheck + tests) is active automatically. Re-enable it with `npm run hooks:install` if needed.
+
+No backend, database or accounts. Keyboard-first and phone-first, with on-screen controls on touch devices; external reading links open only when selected. Role selection, high scores, lifetime statistics, discoveries, achievements and the last 20 run outcomes are stored in `localStorage` under `candidate-rush.save.v4`; earlier saves (including the previous `career-survival.save.v4` key) migrate automatically.
 
 ## Controls
 
@@ -28,7 +31,7 @@ No backend, database or accounts. Desktop browsers only (keyboard controls); ext
 | `ESC` during a challenge | Decline to answer (or close its result) |
 | `SPACE` / `ENTER` | Dismiss event dialogs, continue from era transition / challenge result / final screen |
 
-Menus are mouse-driven HTML overlays; when the menu opens, focus sits on **Start run**, so `ENTER` / `SPACE` starts immediately with the selected role. During a run, keyboard focus moves to the focusable game canvas so game keys work reliably after starting or resuming; `TAB` is trapped so focus cannot leave the page (switching windows or apps still auto-pauses the game). In menus and overlays `TAB` moves focus between buttons as usual.
+The title screen is an arcade-cabinet attract mode; role and market selection live on a separate application screen. Menus are HTML overlays and work with mouse or keyboard: `ENTER` opens the application form, arrow keys browse the ten applicant cards, and `ESC` returns to the title. Focus starts on the main action of each screen. During a run, keyboard focus moves to the focusable game canvas so game keys work reliably after starting or resuming; `TAB` is trapped so focus cannot leave the page (switching windows or apps still auto-pauses the game). In menus and overlays `TAB` moves focus between buttons as usual.
 
 ## How a run works
 
@@ -75,7 +78,7 @@ The final roll uses the run score as a nudge—not a career-fit evaluation. Diff
 - Visible fragment labels, short collection mnemonics, an in-run Knowledge Journal and full end-of-run definitions.
 - Procedural environment props transition within each era (including the 2026 office-to-AI-server-room shift).
 - Pause/resume, restart run from pause, return to the home screen from pause, journal access, event dialogs, player-controlled era interstitials, final results with expandable definitions, run-again and change-role actions.
-- `localStorage` persistence of role selection, high scores, lifetime statistics, discoveries, interview history and achievements; v1–v3 saves migrate to v4.
+- `localStorage` persistence of role selection, high scores, lifetime statistics, discoveries, interview history and achievements; v1–v4 saves (including the previous product-name key) migrate forward.
 - Fixed-timestep game loop (`requestAnimationFrame`), TypeScript strict mode, Vite, no runtime dependencies.
 
 Moving platforms, AI-generated vacancies, job-description parsing, CV import, multiplayer, online leaderboards, authentication and cloud sync remain out of scope.
@@ -87,13 +90,15 @@ index.html
 src/
 ├── main.ts                     # bootstrap: stage scaling, input, Game
 ├── config.ts                   # ALL tuning constants and formula parameters
-├── style.css                   # DOM overlay UI styling
+├── style.css                   # global tokens + DOM overlay UI styling
 ├── storage.ts                  # localStorage persistence with safe fallbacks
 │
 ├── render/                     # engine layer: how things are drawn
 │   ├── Renderer.ts             # Canvas era scenery, illustrated pickups and obstacles, animated runner
 │   ├── Sprite.ts               # Sprite interface, ShapeSprite, SpriteRegistry
 │   ├── sprites.ts              # builds the registry from content (data-driven)
+│   ├── LogoRegistry.ts         # preloads and draws official technology marks
+│   ├── logos.ts                # collectible id → brand mark manifest
 │   └── Palette.ts              # era palettes + category accent colors
 │
 ├── game/                       # engine layer: simulation and flow
@@ -136,13 +141,19 @@ src/
 │
 └── ui/                         # DOM overlay UI
     ├── dom.ts  index.ts        # helpers + UI bundle factory
-    ├── MainMenu.ts             # role selection
+    ├── MainMenu.ts             # attract-mode cabinet + application form
+    ├── menu.css                # title cabinet, applicant cards, applicant file
+    ├── careerIcons.ts          # ten role marks and file codes
     ├── HUD.ts                  # era, progress, score, fragment labels and short toasts
     ├── Dialog.ts               # modal event card
     ├── PauseOverlay.ts  LevelTransition.ts  VacancyBriefing.ts
     ├── ChallengeOverlay.ts  KnowledgeJournal.ts
     ├── ProfileScreen.ts  GameOver.ts
 tests/                          # Vitest unit tests
+e2e/                            # Playwright browser tests
+playwright.config.ts            # Desktop + mobile projects, dev-server reuse
+.githooks/pre-commit            # typecheck + tests before committing
+.github/workflows/ci.yml        # typecheck, tests, build; Chromium e2e job
 ```
 
 The **engine** (`game/`, `render/`, entities) knows nothing about careers, scoring or specific content. **Mechanics** (`systems/`) work on data passed in. **Content** (`content/`, `career/`, `levels/`) is plain data. The game boots with `npm run dev`; assets today are procedural shapes behind the `Sprite` interface (`render/Sprite.ts`), so pixel-art spritesheets can replace them later without touching gameplay code.
@@ -162,9 +173,9 @@ Everything gameplay-facing is data-driven. A selected role gently weights the co
 - **New interview challenge**: add a `RecruitmentChallengeDef` with four response/outcome pairs to `src/content/challenges.ts`. None are graded as technically correct.
 - **New achievement**: add an `AchievementDef` and rule to `src/content/achievements.ts` and `AchievementSystem.ts`.
 - **New difficulty**: add a `DifficultyDef` in `src/content/difficulties.ts`; speed, spawn, event, challenge and offer modifiers are consumed by game systems.
-- **New role**: add a `CareerDef` to `src/career/careerData.ts` with a funny tagline and contextual collectible ids.
+- **New role**: add a `CareerDef` to `src/career/careerData.ts` with a funny tagline, a market-read line, and contextual collectible ids; add a line icon in `src/ui/careerIcons.ts`.
 - **New physical or event obstacle**: add an `ObstacleDef` to `src/content/obstacles.ts`, add its id to the relevant level's `obstaclePool`, and give it a look in `OBSTACLE_SPRITES` in `src/render/sprites.ts` (unmapped ids get a generic fallback sprite).
-- **New era / level**: add a `LevelConfig` in `src/levels/` (speed, length, palette, event chance/cap, obstacle pool, milestones), add a palette in `src/render/Palette.ts` if needed, and register it in `src/levels/index.ts`. `Game.ts` iterates `LEVELS`; nothing is hardcoded to three levels.
+- **New era / level**: add a `LevelConfig` in `src/levels/` (speed, length, palette, attract ad, event chance/cap, obstacle pool, milestones) and register it in `src/levels/index.ts`. Add a palette entry in `src/render/Palette.ts` with `accent`/`accentSecondary`; optionally add a background-prop drawer to `ENVIRONMENT_PROPS` and a tint to `ENVIRONMENT_TINT` in `src/render/Renderer.ts`. Attract-mode bulbs, billboard copy, HUD colours and the per-era e2e tests/tags are generated from `LEVELS`, so they need no manual edits. `Game.ts` iterates `LEVELS`; nothing is hardcoded to three levels. For a dedicated npm filter script, add `test:e2e:<era-id>` using `--grep @<era-id>`.
 - **Tuning**: jump velocity/gravity, speeds, gaps, collection heights, scoring values, stumble penalty, offer formula parameters and rejection reasons all live in `src/config.ts`.
 
 Milestones and ceilings are guarded by tests (content integrity, spawn spacing, reachability of fragments, offer bounds), so `npm test` will catch most content mistakes such as unknown ids or impossible placements.
@@ -172,10 +183,33 @@ Milestones and ceilings are guarded by tests (content integrity, spawn spacing, 
 ## Testing
 
 ```bash
-npm test
+npm test        # Vitest unit and integration tests
+npm run test:e2e  # Playwright browser tests (Chromium)
+npm run test:e2e:levels  # Only the per-era tests
+npm run test:e2e:1998  # Only the 1998 era (also :2010, :2026)
+npm run test:e2e:touch  # Phone project (touch-only cases)
+npm run test:e2e:keyboard  # Keyboard-first regression cases
 ```
 
-108 unit tests cover:
+The Playwright suite in `e2e/` covers the attract-mode cabinet (including the
+2× canvas backing store), all ten applicant cards, every market-condition
+stamp, submitting an application, a complete three-era run to the final
+market decision, and opening the journal and player record from the results
+screen. It reuses a running dev server on port 5173 when there is one.
+
+Game-era tests in `e2e/levels.spec.ts` are tagged `@1998`, `@2010` and
+`@2026`; the full three-era run tests are tagged `@full-run`. Keyboard
+regressions are `@keyboard` (desktop project); touch cases are `@touch`
+(portrait phone project). Filter any tag directly with
+`npx playwright test --grep @2010`, or use the scripts above.
+
+The game is keyboard-first and phone-first: every action has a keyboard path
+(Space/W jump, A/D steer, S slide, 1–4 answer, Esc pause/decline), and phones
+get an auto-detected on-screen pad with a manual **Auto / On / Off** toggle in
+the Pause overlay. The 960×540 canvas is letterboxed on phones while HTML UI
+is laid out in device pixels with 44px tap targets.
+
+114 unit tests cover:
 
 - `collision.test.ts` — AABB overlap, insets, jump heights/airtime, jump cut.
 - `scoring.test.ts` — point categories, breakdown consistency, penalty floor at zero, tech mastery totals.
@@ -189,12 +223,23 @@ npm test
 - `achievement.test.ts` — humorous run/lifetime unlock rules.
 - `difficulty.test.ts` — four configured modes and fallback behavior.
 - `content.test.ts` — expanded catalog metadata/categories, obstacle validity, milestones, palette/pool references and reachability.
-- `storage.test.ts` — v1–v3→v4 migration, lifetime statistics, discoveries, run history, corrupted data and throwing storage.
+- `storage.test.ts` — legacy and previous-name save migration, lifetime statistics, discoveries, run history, corrupted data and throwing storage.
 - `player.test.ts` — slower auto-run, ground/air steering, double jump, slide hitbox and stumble recovery.
 - `event.test.ts` — event penalty application, zero-score floor, horizontal-only trigger (jumping cannot avoid event obstacles).
 - `input.test.ts` — key code normalization, including left/right steering keys and the `event.key` fallback (`Escape` / `Esc`, arrows) when `event.code` is missing or unmapped.
 
 A browser smoke pass verified role selection, the job-market briefing, visible fragment labels, challenge choices, journal access and the final knowledge summary. Full natural-play balance testing remains important.
+
+## Tooling and CI
+
+- **Pre-commit:** `.githooks/pre-commit` runs `npm run typecheck` and `npm test`. It is installed by the `prepare` script (`git config core.hooksPath .githooks`); use `git commit --no-verify` to skip it deliberately.
+- **GitHub Actions:** `.github/workflows/ci.yml` runs typecheck, tests and the production build on Node 20 and 22, plus the Playwright Chromium suite, for every pull request and every push to `main`.
+
+## Credits
+
+- **Display type:** Bowlby One SC (SIL Open Font License), self-hosted in `public/fonts/`.
+- **UI type:** IBM Plex Sans, IBM Plex Mono and IBM Plex Serif (SIL Open Font License), self-hosted in `public/fonts/`.
+- **Technology marks:** [Devicon](https://devicon.dev) (MIT), stored in `public/logos/`. All product names and logos are trademarks of their respective owners and are used only to identify the technologies.
 
 ## Future scope
 

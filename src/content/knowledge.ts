@@ -6,6 +6,8 @@ export interface FragmentDef {
   id: string;
   /** Display title, e.g. "GIL — Global Interpreter Lock". */
   name: string;
+  /** Compact label for the in-world pickup; falls back to name. */
+  shortName?: string;
   /** Short association shown in pickup feedback; explanations live in the journal. */
   mnemonic?: string;
   /** Full explanation shown in the knowledge journal. */
@@ -21,6 +23,7 @@ export const FRAGMENTS: Record<string, FragmentDef> = {
   gil: {
     id: 'gil',
     name: 'GIL — Global Interpreter Lock',
+    shortName: 'GIL',
     explanation:
       'A mechanism in CPython that traditionally allows only one thread at a time to execute Python bytecode.',
   },
@@ -167,6 +170,7 @@ export const FRAGMENTS: Record<string, FragmentDef> = {
   'dependency-injection': {
     id: 'dependency-injection',
     name: 'Dependency Injection',
+    shortName: 'Dep. Injection',
     explanation:
       "FastAPI's Depends() mechanism: declare what a route needs and the framework supplies it, which also makes testing easy.",
   },
@@ -240,6 +244,7 @@ export const FRAGMENTS: Record<string, FragmentDef> = {
   'containers-vs-vms': {
     id: 'containers-vs-vms',
     name: 'Containers vs VMs',
+    shortName: 'Containers',
     explanation:
       'Containers share the host OS kernel and package only the app and its libraries; VMs each run a full guest OS.',
   },
@@ -360,6 +365,7 @@ export const FRAGMENTS: Record<string, FragmentDef> = {
   'tools-resources': {
     id: 'tools-resources',
     name: 'Tools & Resources',
+    shortName: 'Tools',
     explanation:
       'MCP primitives: tools are callable actions a model can invoke, while resources are read-only data it can load.',
   },
@@ -464,6 +470,7 @@ export const FRAGMENTS: Record<string, FragmentDef> = {
   'aggregation-pipeline': {
     id: 'aggregation-pipeline',
     name: 'Aggregation Pipeline',
+    shortName: 'Aggregation',
     explanation: 'A sequence of stages that filters, groups, reshapes and summarizes MongoDB documents.',
     difficulty: 2,
   },
@@ -512,6 +519,7 @@ export const FRAGMENTS: Record<string, FragmentDef> = {
   'service-boundaries': {
     id: 'service-boundaries',
     name: 'Service Boundaries',
+    shortName: 'Boundaries',
     explanation: 'Good service boundaries keep related behavior together and reduce unnecessary coupling.',
     difficulty: 2,
   },
@@ -524,6 +532,7 @@ export const FRAGMENTS: Record<string, FragmentDef> = {
   'distributed-failures': {
     id: 'distributed-failures',
     name: 'Distributed Failures',
+    shortName: 'Distributed',
     explanation: 'Networks fail partially: requests can time out, arrive late or succeed without a response.',
     difficulty: 3,
   },
@@ -536,6 +545,7 @@ export const FRAGMENTS: Record<string, FragmentDef> = {
   'authorization-code': {
     id: 'authorization-code',
     name: 'Authorization Code',
+    shortName: 'Auth Code',
     explanation: 'A short-lived code exchanged by a client for tokens in the OAuth authorization-code flow.',
     difficulty: 2,
     readingUrl: 'https://oauth.net/2/grant-types/authorization-code/',
@@ -579,6 +589,7 @@ export const FRAGMENTS: Record<string, FragmentDef> = {
   'delivery-semantics': {
     id: 'delivery-semantics',
     name: 'Delivery Semantics',
+    shortName: 'Delivery',
     explanation: 'At-most-once, at-least-once and exactly-once describe delivery guarantees and their trade-offs.',
     difficulty: 3,
   },
@@ -597,6 +608,7 @@ export const FRAGMENTS: Record<string, FragmentDef> = {
   'angular-di': {
     id: 'angular-di',
     name: 'Angular Dependency Injection',
+    shortName: 'Angular DI',
     explanation: 'Angular providers make shared services available to components without constructing them directly.',
     difficulty: 2,
   },
@@ -639,6 +651,7 @@ export const FRAGMENTS: Record<string, FragmentDef> = {
   'topics-partitions': {
     id: 'topics-partitions',
     name: 'Topics & Partitions',
+    shortName: 'Partitions',
     explanation: 'Kafka topics name event streams, while partitions split each stream for parallel storage and processing.',
     difficulty: 2,
   },
@@ -657,12 +670,14 @@ export const FRAGMENTS: Record<string, FragmentDef> = {
   'continuous-integration': {
     id: 'continuous-integration',
     name: 'Continuous Integration',
+    shortName: 'CI Pipeline',
     explanation: 'Frequent code integration with automated checks helps teams discover integration problems earlier.',
     difficulty: 1,
   },
   'continuous-delivery': {
     id: 'continuous-delivery',
     name: 'Continuous Delivery',
+    shortName: 'CD Pipeline',
     explanation: 'Automated build and release steps keep software ready to deploy when the team chooses.',
     difficulty: 2,
   },
@@ -675,18 +690,21 @@ export const FRAGMENTS: Record<string, FragmentDef> = {
   'single-responsibility': {
     id: 'single-responsibility',
     name: 'Single Responsibility',
+    shortName: 'SRP',
     explanation: 'A module should have one focused reason to change, rather than collecting unrelated jobs.',
     difficulty: 1,
   },
   'open-closed': {
     id: 'open-closed',
     name: 'Open–Closed Principle',
+    shortName: 'Open–Closed',
     explanation: 'Software should be extendable for new behavior without repeatedly editing stable existing code.',
     difficulty: 2,
   },
   'liskov-substitution': {
     id: 'liskov-substitution',
     name: 'Liskov Substitution',
+    shortName: 'Liskov',
     explanation: 'A subtype should be usable wherever its parent type is expected without breaking promised behavior.',
     difficulty: 3,
   },
@@ -813,6 +831,7 @@ export const FRAGMENTS: Record<string, FragmentDef> = {
   'thought-leadership': {
     id: 'thought-leadership',
     name: 'Thought Leadership',
+    shortName: 'Thought Leader.',
     explanation: 'Expert guidance intended to shape how others understand a topic, sometimes posted at 5 a.m.',
     difficulty: 1,
   },
@@ -831,6 +850,7 @@ export const FRAGMENTS: Record<string, FragmentDef> = {
   'stakeholder-alignment': {
     id: 'stakeholder-alignment',
     name: 'Stakeholder Alignment',
+    shortName: 'Stakeholders',
     explanation: 'Shared expectations among affected people reduce surprise, rework and ceremonial status meetings.',
     difficulty: 2,
   },

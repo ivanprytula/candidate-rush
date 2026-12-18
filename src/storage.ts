@@ -46,7 +46,9 @@ export interface RunRecord {
   careerProgression?: number;
 }
 
-export const SAVE_KEY = 'career-survival.save.v4';
+export const SAVE_KEY = 'candidate-rush.save.v4';
+/** Previous product-name key; read once, then rewritten under SAVE_KEY. */
+export const PREVIOUS_SAVE_KEY = 'career-survival.save.v4';
 export const V3_SAVE_KEY = 'career-survival.save.v3';
 export const V2_SAVE_KEY = 'career-survival.save.v2';
 export const LEGACY_SAVE_KEY = 'career-survival.save.v1';
@@ -220,7 +222,7 @@ export class Store {
 
   private read(): { data: SaveData; migrated: boolean } {
     if (!this.storage) return { data: defaultSave(), migrated: false };
-    for (const key of [SAVE_KEY, V3_SAVE_KEY, V2_SAVE_KEY, LEGACY_SAVE_KEY]) {
+    for (const key of [SAVE_KEY, PREVIOUS_SAVE_KEY, V3_SAVE_KEY, V2_SAVE_KEY, LEGACY_SAVE_KEY]) {
       try {
         const raw = this.storage.getItem(key);
         if (raw) return { data: sanitize(JSON.parse(raw)), migrated: key !== SAVE_KEY };

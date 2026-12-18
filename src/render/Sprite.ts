@@ -17,7 +17,8 @@ export interface Sprite {
 export type ShapeKind = 'rect' | 'roundRect' | 'circle' | 'diamond';
 export type ShapeDetail = 'windows' | 'stripes' | 'none';
 
-export const MONO_FONT = "'Courier New', ui-monospace, Menlo, Consolas, monospace";
+export const SANS_FONT = "'IBM Plex Sans', system-ui, sans-serif";
+export const MONO_FONT = "'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace";
 
 /** Draw a rounded-rectangle path (r = 0 gives a plain rectangle). */
 export function roundedRectPath(
@@ -55,12 +56,18 @@ export function drawPillText(
   text: string,
   cx: number,
   cy: number,
-  opts: { color?: string; size?: number; bg?: string; padX?: number } = {},
+  opts: {
+    color?: string;
+    size?: number;
+    bg?: string;
+    padX?: number;
+    font?: 'sans' | 'mono';
+  } = {},
 ): void {
   const size = opts.size ?? 11;
   const padX = opts.padX ?? 6;
   ctx.save();
-  ctx.font = `bold ${size}px ${MONO_FONT}`;
+  ctx.font = `700 ${size}px ${opts.font === 'mono' ? MONO_FONT : SANS_FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const lines = text.split('\n');

@@ -6,6 +6,7 @@ import {
 } from '../content/collectibles';
 import { FRAGMENTS, type FragmentDef } from '../content/knowledge';
 import { FRAGMENT_RELATIONSHIPS } from '../content/knowledgeGraph';
+import { techLogoUrl } from '../render/logos';
 import { hideElement, isShown, showElement } from './dom';
 
 export interface KnowledgeCollection {
@@ -118,11 +119,12 @@ export function renderKnowledgeGroups(collection: KnowledgeCollection): string {
         })
         .join('');
       const relatedTech = relatedNames(collectible.relatedIds);
+      const logo = techLogoUrl(collectible.id);
 
       return `
         <details class="knowledge-group">
           <summary class="knowledge-group-summary">
-            <span class="knowledge-item-name">${esc(collectible.name)}</span>
+            <span class="knowledge-item-name">${logo ? `<img class="tech-logo" src="${logo}" alt="" loading="lazy">` : ''}${esc(collectible.name)}</span>
             <span class="knowledge-mnemonic">${esc(collectible.mnemonic)}</span>
             <span class="knowledge-group-count">${CATEGORY_LABELS[collectible.category]} · ${technologyCollected ? 'Collected' : 'Fragment only'} · ${fragments.length} fragment${fragments.length === 1 ? '' : 's'}</span>
           </summary>

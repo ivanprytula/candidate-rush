@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { isEscapeKey, resolveKeyCode } from '../src/game/Input';
+import { Input, isEscapeKey, resolveKeyCode } from '../src/game/Input';
+
+/** Minimal window stub: the virtual action API needs no real DOM events. */
+function makeInput(): Input {
+  const noop = () => {};
+  const win = {
+    addEventListener: noop,
+    removeEventListener: noop,
+    document: {
+      addEventListener: noop,
+      removeEventListener: noop,
+      querySelector: () => null,
+      getElementById: () => null,
+      activeElement: null,
+    },
+  } as unknown as Window;
+  return new Input(win);
+}
 
 describe('resolveKeyCode', () => {
   it('uses event.code when it is a mapped code', () => {
@@ -62,5 +79,49 @@ describe('isEscapeKey', () => {
   it('does not classify other keys as Escape', () => {
     expect(isEscapeKey({ code: 'Enter', key: 'Enter', keyCode: 13 })).toBe(false);
     expect(isEscapeKey({ code: 'Space', key: ' ', keyCode: 32 })).toBe(false);
+  });
+});
+
+describe('virtual actions', () => {
+  it('queues one edge per press and holds until released', () => {
+    const input = makeInput();
+    input.pressAction('jump');
+    expect(input.isDown('jump')).toBe(true);
+    expect(input.consumePress('jump')).toBe(true);
+    expect(input.consumePress('jump')).toBe(false);
+    input.releaseAction('jump');
+    expect(input.isDown('jump')).toBe(false);
+  });
+
+  it('does not queue a second edge while already held', () => {
+    const input = makeInput();
+    input.pressAction('jump');
+    input.pressAction('jump');
+    expect(input.consumePress('jump')).toBe(true);
+    expect(input.consumePress('jump')).toBe(false);
+  });
+
+  it('taps queue an edge without holding the action', () => {
+    const input = makeInput();
+    input.tapAction('answer2');
+    expect(input.isDown('answer2')).toBe(false);
+    expect(input.consumePress('answer2')).toBe(true);
+  });
+
+  it('clears queued edges at the end of a frame', () => {
+    const input = makeInput();
+    input.pressAction('duck');
+    input.endFrame();
+    expect(input.consumePress('duck')).toBe(false);
+    expect(input.isDown('duck')).toBe(true);
+  });
+
+  it('releases virtual holds and edges on clear', () => {
+    const input = makeInput();
+    input.pressAction('left');
+    input.tapAction('answer1');
+    input.clear();
+    expect(input.isDown('left')).toBe(false);
+    expect(input.consumePress('answer1')).toBe(false);
   });
 });
