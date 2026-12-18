@@ -64,7 +64,7 @@ export async function reachLevel(page: Page, target: number): Promise<void> {
 }
 
 /**
- * Completes the three eras by moving the runner to each finish line. This
+ * Completes the four eras by moving the runner to each finish line. This
  * exercises the real win condition, era transition and final results flow
  * without waiting for minutes of auto-running.
  */

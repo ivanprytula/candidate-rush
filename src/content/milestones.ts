@@ -48,3 +48,26 @@ export const MILESTONES_2026: MilestoneDef[] = [
   { x: 10240, label: 'Wait for feedback' },
   { x: 10780, label: 'Receive final decision' },
 ];
+
+/** 2030: the hiring machine is fully automated and extremely polite about it. */
+export const MILESTONES_2030: MilestoneDef[] = [
+  { x: 470, label: 'Create a human profile' },
+  { x: 1200, label: 'Pass a CAPTCHA for a job' },
+  { x: 1930, label: 'Confirm you are not an agent' },
+  { x: 2660, label: 'Upload CV to five portals' },
+  { x: 3390, label: 'Re-upload CV after portal reset' },
+  { x: 4120, label: 'Complete AI personality scan' },
+  { x: 4850, label: 'Wait for a bot to review you' },
+  { x: 5580, label: 'Record a one-way video for an AI' },
+  { x: 6310, label: 'Interview with an AI panel' },
+  { x: 7040, label: 'Explain being human to an AI' },
+  { x: 7770, label: 'Appeal an automated rejection' },
+  { x: 8500, label: 'Accept an AI-use waiver' },
+  { x: 9230, label: 'Human escalations unavailable' },
+  { x: 9960, label: 'Meet the team (avatars only)' },
+  { x: 10690, label: 'Train your replacement' },
+  { x: 11420, label: 'Second AI panel' },
+  { x: 12150, label: "Interview with the founder's assistant" },
+  { x: 12880, label: 'Await human review (queue position: you)' },
+  { x: 13610, label: 'Receive final automated decision' },
+];

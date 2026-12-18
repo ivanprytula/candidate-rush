@@ -150,13 +150,13 @@
   ],
   "narrative": {
     "northStar": "The Shareware Hiring Machine",
-    "overview": "Candidate Rush starts as a warm 1998 shareware platformer and becomes increasingly occupied by the artificial machinery of hiring. Each era changes the scenery and its material cues—paper CVs and beige computers, portal-era offices, then server rooms and synthetic status lights—without changing the candidate or making the playfield harder to read.\n\nThe HTML interface borrows from game packaging, paper files, office slips, and red decision stamps. Canvas owns the scrolling world and illustrated game objects; HTML/CSS owns menus, reading, controls, and text-heavy states. The visual identity is arcade first, with recruitment bureaucracy as its satire—not an HR dashboard in costume.",
+    "overview": "Candidate Rush starts as a warm 1998 shareware platformer and becomes increasingly occupied by the artificial machinery of hiring. Each era changes the scenery and its material cues—paper CVs and beige computers, portal-era offices, server rooms and synthetic status lights, then verification booths and turnstiles—without changing the candidate or making the playfield harder to read.\n\nThe HTML interface borrows from game packaging, paper files, office slips, and red decision stamps. Canvas owns the scrolling world and illustrated game objects; HTML/CSS owns menus, reading, controls, and text-heavy states. The visual identity is arcade first, with recruitment bureaucracy as its satire—not an HR dashboard in costume.",
     "keyCharacteristics": [
       "Ink-dark game space, paper-colored documents, and a restrained rust stamp.",
       "Shareware display lettering for the wordmark and major outcomes; IBM Plex Sans for reading, Plex Serif for file prose and Plex Mono for measured labels.",
-      "A persistent candidate silhouette across all three eras.",
+      "A persistent candidate silhouette across all four eras.",
       "Rectangular, purpose-driven controls and printed-file structures.",
-      "Role selection changes flavor and collectible weighting, never eligibility."
+      "One fixed developer's starter kit changes collectible frequency, never eligibility."
     ],
     "rules": [
       {
@@ -166,18 +166,18 @@
       },
       {
         "name": "The Era Shift Rule",
-        "body": "Keep component structure stable while Canvas color and scenery progress from `1998` amber (`#9b5b3e`) through `2010` portal slate (`#557887`) to `2026` synthetic dusk (`#181d31`).",
+        "body": "Keep component structure stable while Canvas color and scenery progress from `1998` amber (`#9b5b3e`) through `2010` portal slate (`#557887`) to `2026` synthetic dusk (`#181d31`) and `2030` verification mint (`#c9d9d0`) with acid-lime status lights (`#c8d66a`).",
         "section": "colors"
       }
     ],
     "dos": [
-      "Do keep the 1998 → 2010 → 2026 story legible through scenery and era colors.",
+      "Do keep the 1998 → 2010 → 2026 → 2030 story legible through scenery and era colors.",
       "Do use the rust primary action for the main action and decision stamps.",
-      "Do keep roles as flavor and collectible-frequency context, not builds or employment gates.",
+      "Do keep the single runner's starter kit as collectible-frequency context, not a build or employment gate.",
       "Do keep long explanations in results and the Knowledge Journal.",
       "Do preserve a visible game world behind pause and event overlays.",
       "Do keep the attract world visible behind the title cabinet and let the era drive the bulbs and billboard.",
-      "Do give each career card one job: identify the role and its best score. The file carries the joke."
+      "Do let the single file carry the joke: the dossier rank is the visible marker of progress, not a high score."
     ],
     "donts": [
       "Don't turn the interface into an HR dashboard or a generic pixel-art template.",

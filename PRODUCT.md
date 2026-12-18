@@ -12,7 +12,7 @@ Tech workers and people job-hunting in technology, playing a browser-based arcad
 
 ## Product Purpose
 
-Candidate Rush is a satirical 2D platformer about one software developer running through the evolution of the IT job market from 1998 through 2010 to 2026. Players dodge recruitment hazards, grow hard and soft skills, collect technologies and knowledge fragments, and receive an unpredictable market outcome. Success means a readable, replayable game that makes the changing eras and the humor clear while making collected knowledge worth revisiting.
+Candidate Rush is a satirical 2D platformer about one software developer running through the evolution of the IT job market from 1998 through 2010 and 2026 to 2030. Players dodge recruitment hazards, grow hard and soft skills, collect technologies and knowledge fragments, and receive an unpredictable market outcome. Success means a readable, replayable game that makes the changing eras and the humor clear while making collected knowledge worth revisiting.
 
 ## Positioning
 
@@ -24,7 +24,7 @@ The game runs in a browser with no accounts or backend. It is keyboard-first and
 
 ## Capabilities and Constraints
 
-- Three eras: 1998, 2010, and 2026.
+- Four eras: 1998, 2010, 2026 and 2030.
 - Players choose market conditions, run, steer, jump, slide, collect hard and soft skills, answer recruitment challenges, and review results and knowledge.
 - Existing controls, mechanics, business logic, persistence, and humorous copy must remain functional.
 - Keep the game world in Canvas and text-heavy interface elements in HTML/CSS.

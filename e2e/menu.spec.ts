@@ -7,7 +7,7 @@ test.describe('title cabinet', () => {
 
     await expect(page.locator('.cabinet')).toBeVisible();
     await expect(page.locator('.marquee-logo')).toContainText('CANDIDATE');
-    await expect(page.locator('.era-bulb')).toHaveCount(3);
+    await expect(page.locator('.era-bulb')).toHaveCount(4);
     await expect(page.locator('.era-bulb.active')).toHaveCount(1);
     await expect(page.locator('.attract-billboard')).toBeVisible();
     await expect(page.locator('.attract-prompt')).toContainText('INSERT COIN');

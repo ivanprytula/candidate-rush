@@ -3,7 +3,7 @@ import type { RunRecord, Store } from '../storage';
 
 export interface AchievementRunContext extends RunRecord {
   categoryCount: number;
-  completed2026: boolean;
+  completedFinalEra: boolean;
   technicalScore: number;
 }
 
@@ -20,7 +20,7 @@ export class AchievementSystem {
           unlocked = store.discoveredTechnologies.length >= 30;
           break;
         case 'ai-survivor':
-          unlocked = context.completed2026;
+          unlocked = context.completedFinalEra;
           break;
         case 'professional-collector':
           unlocked = store.discoveredFragments.length >= 100;

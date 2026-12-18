@@ -558,7 +558,7 @@ export class Game {
         {
           ...runRecord,
           categoryCount: categories.size,
-          completed2026: this.levelIndex === LEVELS.length - 1,
+          completedFinalEra: this.levelIndex === LEVELS.length - 1,
           technicalScore,
         },
         this.store,

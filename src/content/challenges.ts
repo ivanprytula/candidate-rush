@@ -315,4 +315,124 @@ export const RECRUITMENT_CHALLENGES: RecruitmentChallengeDef[] = [
       },
     ],
   },
+  {
+    id: 'describe-human',
+    prompt: 'The interviewer is an AI and asks you to describe being human.',
+    options: [
+      {
+        label: '“I mostly eat and worry.”',
+        response: 'The panel logs this as “insufficiently differentiated from the model.”',
+        points: 1,
+        absurdity: 2,
+      },
+      {
+        label: '“I contain processes.”',
+        response: 'The model asks whether you can also contain a quarterly report.',
+        points: 3,
+        absurdity: 2,
+      },
+      {
+        label: '“I am a person, and this is a strange interview.”',
+        response: 'Deadpan earns a confidential score of five and no follow-up.',
+        points: 5,
+        absurdity: 0,
+      },
+      {
+        label: '“Define human.”',
+        response: 'The panel says the definition is still being updated by the panel.',
+        points: 2,
+        absurdity: 1,
+      },
+    ],
+  },
+  {
+    id: 'rate-enthusiasm',
+    prompt: 'Rate your enthusiasm for this role from 1 to 5.',
+    options: [
+      {
+        label: '“Five.”',
+        response: 'Flagged as excessive. Enthusiasm must remain within policy.',
+        points: 1,
+        absurdity: 1,
+      },
+      {
+        label: '“Three.”',
+        response: 'Marked “calibrated but insufficiently excited about the platform.”',
+        points: 2,
+        absurdity: 1,
+      },
+      {
+        label: '“How much enthusiasm does the role come with?”',
+        response: 'The bot appreciates the question and awards full marks for curiosity.',
+        points: 5,
+        absurdity: 0,
+      },
+      {
+        label: '“I have a spreadsheet.”',
+        response: 'The panel asks you to upload the spreadsheet in the portal.',
+        points: 3,
+        absurdity: 2,
+      },
+    ],
+  },
+  {
+    id: 'auto-filled',
+    prompt: 'The role was auto-filled before the interview ended.',
+    options: [
+      {
+        label: '“Who is on the team?”',
+        response: 'The team is currently a single workflow with a name.',
+        points: 0,
+        absurdity: 1,
+      },
+      {
+        label: '“What would the compensation band have been?”',
+        response: 'Negotiation with a closed requisition is still recorded as initiative.',
+        points: 2,
+        absurdity: 1,
+      },
+      {
+        label: '“Thank you for the update, model.”',
+        response: 'The model has no record of your application and thanks you anyway.',
+        points: 5,
+        absurdity: 2,
+      },
+      {
+        label: '“I would like to appeal.”',
+        response: 'The appeal form is the same as the application form.',
+        points: 1,
+        absurdity: 2,
+      },
+    ],
+  },
+  {
+    id: 'train-replacement',
+    prompt: 'You are asked to train the system that rejected you.',
+    options: [
+      {
+        label: '“No.”',
+        response: 'Declining is interpreted as a lack of teamwork with the future.',
+        points: 0,
+        absurdity: 2,
+      },
+      {
+        label: '“Here is every document, meticulously labelled.”',
+        response: 'Your documentation outlives the requisition. Full marks, no offer.',
+        points: 5,
+        absurdity: 1,
+      },
+      {
+        label: '“Is this role compensated?”',
+        response: 'The bot offers a certificate of participation instead.',
+        points: 3,
+        absurdity: 1,
+      },
+      {
+        label: '“We are colleagues now.”',
+        response: 'The system updates its org chart accordingly, with you below it.',
+        points: 2,
+        absurdity: 2,
+      },
+    ],
+  },
 ];

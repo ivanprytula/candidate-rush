@@ -23,7 +23,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'ai-survivor',
     name: 'AI Survivor',
-    description: 'Make it through the 2026 hiring market with your human status intact.',
+    description: 'Survive the automated hiring market through 2030 with your human status intact.',
     rule: 'ai-survivor',
   },
   {

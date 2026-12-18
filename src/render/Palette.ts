@@ -90,6 +90,27 @@ export const PALETTES: Record<string, Palette> = {
     accent: '#cf7058',
     accentSecondary: '#b9cf6c',
   },
+  /** 2030: machine-mint daylight, acid verification lights, no warmth. */
+  '2030': {
+    skyTop: '#c9d9d0',
+    skyBottom: '#eff0d8',
+    sun: '#f3ef9c',
+    sunRadius: 46,
+    sunGlow: null,
+    far: '#a8bcae',
+    farWindow: '#dbe2c8',
+    mid: '#7d9587',
+    farMinHeight: 120,
+    farMaxHeight: 300,
+    midMinHeight: 34,
+    midMaxHeight: 96,
+    ground: '#1a2420',
+    groundTop: '#c8d66a',
+    groundMark: '#54604c',
+    groundGlow: null,
+    accent: '#c8d66a',
+    accentSecondary: '#dbe2c8',
+  },
 };
 
 export function getPalette(id: string): Palette {

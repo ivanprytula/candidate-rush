@@ -1,6 +1,6 @@
 # 2030 era — initial implementation plan
 
-Status: **planning only**. No code has been changed. This document describes the fourth era for a later implementation pass and is grounded in the current architecture (`LEVELS`, `LevelConfig`, `PALETTES`, `ENVIRONMENT_PROPS`, content catalogs, and the integrity tests in `tests/content.test.ts`).
+Status: **implemented**. This document was the implementation spec for the fourth era and is grounded in the current architecture (`LEVELS`, `LevelConfig`, `PALETTES`, `ENVIRONMENT_PROPS`, content catalogs, and the integrity tests in `tests/content.test.ts`).
 
 ## 1. Creative thesis and emotional goal
 
@@ -168,7 +168,7 @@ Avoid any real company name, product name, logo, or quoted testimonial.
 
 ## 4. Interaction with the single-role pivot and the moving offer bar
 
-- **Single runner:** `src/career/careerData.ts` now exports one `CAREER` (`software-developer`) and `CAREERS = [CAREER]`. 2030 copy, milestones, challenges and endings should address *that* developer and their accumulated hard/soft skills; do not introduce role gates, new archetypes, or role-specific spawns. (`tests/content.test.ts:124` and `e2e/menu.spec.ts:24-29` still assert ten careers / ten cards — that is the in-flight pivot, a pre-existing issue, not something 2030 should fix.)
+- **Single runner:** `src/career/careerData.ts` now exports one `CAREER` (`software-developer`) and `CAREERS = [CAREER]`. 2030 copy, milestones, challenges and endings should address *that* developer and their accumulated hard/soft skills; do not introduce role gates, new archetypes, or role-specific spawns.
 - **Moving offer bar:** the HUD recruitment-journey fill is `(levelNumber - 1 + progress) / levelCount` (`src/ui/HUD.ts:157-160`). With four eras, 2030 occupies the last 25% of the bar (75% → 100%), and its milestone fractions become ticks automatically. The `--era-accent` / `--era-secondary` CSS vars come from the new palette. The run-end verdict comes from `evaluateEnding()` using `CONFIG.offer` and `scoring` weights — **do not touch those weights**. 2030 challenges and events feed the same score/absurdity inputs; only the final labels change.
 - **Transition/attract:** `Game`, `MainMenu`, `Game attract cycle`, `LevelTransition` and the HUD level count all derive from `LEVELS`, so appending `'2030'` yields four bulbs, four attract ads, three interstitials and `LEVEL n / 4` for free. `e2e/helpers.ts` derives `ERAS` from `LEVELS`, so `@2030` e2e tags and full-run traversal come for free.
 - **Difficulty ramp:** `eventChance` 0.15 → 0.2 → 0.25 → 0.3 and `maxEvents` 1 → 2 → 2 → 3; obstacle spacing is `speed * gapSeconds`, so 288 px/s alone tightens the run. No physics tuning needed.

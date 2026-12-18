@@ -2,8 +2,9 @@ import type { LevelConfig } from './Level';
 import { level1998 } from './level1998';
 import { level2010 } from './level2010';
 import { level2026 } from './level2026';
+import { level2030 } from './level2030';
 
 /** Playable levels in chronological order. */
-export const LEVELS: LevelConfig[] = [level1998, level2010, level2026];
+export const LEVELS: LevelConfig[] = [level1998, level2010, level2026, level2030];
 
 export type { LevelConfig };

@@ -122,10 +122,38 @@ const ENVIRONMENT_PROPS: Record<string, PropDrawer> = {
     ctx.fillStyle = '#b9cf6c';
     ctx.fillRect(x + 245, 242, 14, 6);
   },
+  '2030': (ctx, x, alpha, time) => {
+    // Holographic interviewer booths: a silhouette that never resolves into a face.
+    ctx.globalAlpha = 0.2 + alpha * 0.3;
+    ctx.strokeStyle = '#b9d6c0';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 26, 268, 88, 112);
+    ctx.strokeRect(x + 32, 274, 76, 100);
+    ctx.fillStyle = '#7d9587';
+    ctx.fillRect(x + 56, 298, 28, 42);
+    ctx.beginPath();
+    ctx.arc(x + 70, 290, 12, 0, Math.PI * 2);
+    ctx.fill();
+    // Lime status lines blink slowly; no warmth and no glow in the play lane.
+    ctx.globalAlpha = 0.22 + alpha * 0.3;
+    ctx.fillStyle = Math.sin(time * 2.2 + x) > 0 ? '#c8d66a' : '#dbe2c8';
+    for (let row = 0; row < 4; row++) ctx.fillRect(x + 36, 340 + row * 7, 60 - row * 10, 3);
+
+    // HUMAN VERIFIED turnstiles multiply as the automated era wears on.
+    ctx.globalAlpha = 0.2 + alpha * 0.5;
+    for (let gate = 0; gate < 2; gate++) {
+      const gx = x + 150 + gate * 58;
+      ctx.strokeStyle = '#dbe2c8';
+      ctx.strokeRect(gx, 300, 30, 80);
+      ctx.fillStyle = '#c8d66a';
+      ctx.fillRect(gx + 4, 306, 22, 5);
+      ctx.fillRect(gx + 4, 316, 16, 3);
+    }
+  },
 };
 
 /** Full-screen tint layered over the era transition, if the era defines one. */
-const ENVIRONMENT_TINT: Record<string, string> = { '2026': '#cf7656' };
+const ENVIRONMENT_TINT: Record<string, string> = { '2026': '#cf7656', '2030': '#c8d66a' };
 
 /**
  * Low-level canvas drawing for the world: parallax backdrop, ground, entities

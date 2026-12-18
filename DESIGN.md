@@ -85,16 +85,16 @@ components:
 
 **Creative North Star: “The Shareware Hiring Machine”**
 
-Candidate Rush starts as a warm 1998 shareware platformer and becomes increasingly occupied by the artificial machinery of hiring. Each era changes the scenery and its material cues—paper CVs and beige computers, portal-era offices, then server rooms and synthetic status lights—without changing the candidate or making the playfield harder to read.
+Candidate Rush starts as a warm 1998 shareware platformer and becomes increasingly occupied by the artificial machinery of hiring. Each era changes the scenery and its material cues—paper CVs and beige computers, portal-era offices, server rooms and synthetic status lights, then verification booths and turnstiles—without changing the candidate or making the playfield harder to read.
 
 The HTML interface borrows from game packaging, paper files, office slips, and red decision stamps. Canvas owns the scrolling world and illustrated game objects; HTML/CSS owns menus, reading, controls, and text-heavy states. The visual identity is arcade first, with recruitment bureaucracy as its satire—not an HR dashboard in costume.
 
 **Key Characteristics:**
 - Ink-dark game space, paper-colored documents, and a restrained rust stamp.
 - Shareware display lettering for the wordmark and major outcomes; IBM Plex Sans for reading, Plex Serif for file prose and Plex Mono for measured labels.
-- A persistent candidate silhouette across all three eras.
+- A persistent candidate silhouette across all four eras.
 - Rectangular, purpose-driven controls and printed-file structures.
-- Role selection changes flavor and collectible weighting, never eligibility.
+- One fixed developer's starter kit changes collectible frequency, never eligibility.
 
 ## Colors
 
@@ -109,6 +109,7 @@ The interface palette uses warm paper and restrained rust against deep green-bla
 - **Archive Amber** (`#e2b765`): Scores, early-era cues, and positive milestone marks.
 - **Status Leaf** (`#a9bf70`): Completion and later-era machine indicators.
 - **Portal Slate** (`#8ca5a0`): 2010-era details and secondary power-up marks.
+- **Verification Mint** (`#c9d9d0`): 2030 sky and audit surfaces.
 
 ### Neutral
 - **Deep Ink** (`#101714`): Page surround and deepest panel surfaces.
@@ -119,7 +120,7 @@ The interface palette uses warm paper and restrained rust against deep green-bla
 ### Named Rules
 **The Stamp Rule.** Rust marks a real action or decision—play, penalty, or outcome—not a decorative accent scattered across the interface.
 
-**The Era Shift Rule.** Keep component structure stable while Canvas color and scenery progress from `1998` amber (`#9b5b3e`) through `2010` portal slate (`#557887`) to `2026` synthetic dusk (`#181d31`).
+**The Era Shift Rule.** Keep component structure stable while Canvas color and scenery progress from `1998` amber (`#9b5b3e`) through `2010` portal slate (`#557887`) to `2026` synthetic dusk (`#181d31`) and `2030` verification mint (`#c9d9d0`) with acid-lime status lights (`#c8d66a`).
 
 ## Typography
 
@@ -136,7 +137,7 @@ The interface palette uses warm paper and restrained rust against deep green-bla
 
 The game remains a 960×540 landscape stage. `src/main.ts` scales it to the available client width and height with a 20px margin and a maximum scale of 1.5. The canvas renders at 2× and is downscaled, so canvas type and logos stay crisp.
 
-The main menu is an arcade cabinet with three fixed zones: a paper marquee, an attract-mode screen showing the live era world, and an ink control deck. The attract world cycles 1998 → 2010 → 2026; the marquee bulbs and the billboard advertisement follow the same era. A separate application screen holds the 5×2 applicant-card grid beside the selected applicant file, with market conditions and the submit action. Results, Profile, and Journal constrain height and scroll their reading content without hiding primary actions.
+The main menu is an arcade cabinet with three fixed zones: a paper marquee, an attract-mode screen showing the live era world, and an ink control deck. The attract world cycles 1998 → 2010 → 2026 → 2030; the marquee bulbs and the billboard advertisement follow the same era. A separate application screen holds a single applicant file with dossier rank, starter kit, market conditions and the submit action. Results, Profile, and Journal constrain height and scroll their reading content without hiding primary actions.
 
 The HUD uses a three-part top rail: era and level, four-stage recruitment journey, then score and fragments. The central play lane stays unobstructed. CSS adaptation points are 760px and 520px; the game remains keyboard-first and desktop-oriented.
 
@@ -172,7 +173,7 @@ The interface is square-edged and built from rectangular paper, files, status pl
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep the 1998 → 2010 → 2026 story legible through scenery and era colors.
+- **Do** keep the 1998 → 2010 → 2026 → 2030 story legible through scenery and era colors.
 - **Do** use the rust primary action for the main action and decision stamps.
 - **Do** keep the single runner's starter kit as collectible-frequency context, not a build or an employment gate.
 - **Do** keep long explanations in results and the Knowledge Journal.

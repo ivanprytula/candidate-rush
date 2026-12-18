@@ -31,7 +31,7 @@ function context(run: RunRecord, overrides: Partial<AchievementRunContext> = {})
   return {
     ...run,
     categoryCount: 8,
-    completed2026: true,
+    completedFinalEra: true,
     technicalScore: run.technicalScore ?? 0,
     ...overrides,
   };

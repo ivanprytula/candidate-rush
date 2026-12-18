@@ -169,8 +169,8 @@ describe('content integrity', () => {
 });
 
 describe('level definitions', () => {
-  it('ships the three historical levels in order', () => {
-    expect(LEVELS.map((l) => l.id)).toEqual(['1998', '2010', '2026']);
+  it('ships the four eras in order', () => {
+    expect(LEVELS.map((l) => l.id)).toEqual(['1998', '2010', '2026', '2030']);
   });
 
   it('matches the spec milestone counts and orders them by x', () => {
@@ -178,6 +178,7 @@ describe('level definitions', () => {
     expect(counts[0]).toBe(3);
     expect(counts[1]).toBe(4);
     expect(counts[2]).toBeGreaterThanOrEqual(20);
+    expect(counts[3]).toBeGreaterThanOrEqual(17);
     for (const level of LEVELS) {
       let prev = -1;
       for (const m of level.milestones) {
@@ -194,8 +195,10 @@ describe('level definitions', () => {
   it('difficulty ramps up: faster and longer each era', () => {
     expect(LEVELS[0].speed).toBeLessThan(LEVELS[1].speed);
     expect(LEVELS[1].speed).toBeLessThan(LEVELS[2].speed);
+    expect(LEVELS[2].speed).toBeLessThan(LEVELS[3].speed);
     expect(LEVELS[0].length).toBeLessThan(LEVELS[1].length);
     expect(LEVELS[1].length).toBeLessThan(LEVELS[2].length);
+    expect(LEVELS[2].length).toBeLessThan(LEVELS[3].length);
   });
 
   it('references valid palettes and obstacle pools', () => {

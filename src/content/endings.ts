@@ -14,6 +14,12 @@ export const FINAL_ENDINGS: FinalEndingDef[] = [
     reasons: ['They made an offer before checking the headcount spreadsheet.'],
   },
   {
+    id: 'human-hired',
+    label: 'HUMAN HIRED (TEMPORARILY)',
+    kind: 'offer',
+    reasons: ['The system classified you as a promising edge case and approved a trial quarter.'],
+  },
+  {
     id: 'rejected',
     label: 'REJECTED',
     kind: 'rejection',
@@ -70,5 +76,23 @@ export const FINAL_ENDINGS: FinalEndingDef[] = [
     label: 'UNPAID INTERNSHIP OFFER',
     kind: 'rejection',
     reasons: ['They offer an unpaid internship with “unlimited growth opportunities.”'],
+  },
+  {
+    id: 'model-you-trained',
+    label: 'REJECTED BY A MODEL YOU TRAINED',
+    kind: 'rejection',
+    reasons: ['The panel reviewed your CV, thanked you for your contributions, and declined.'],
+  },
+  {
+    id: 'position-agent',
+    label: 'POSITION RECLASSIFIED AS AGENT',
+    kind: 'rejection',
+    reasons: ['The role was reclassified as an agent workflow after your final interview.'],
+  },
+  {
+    id: 'verified-human',
+    label: 'VERIFIED HUMAN · STILL NOT HIRED',
+    kind: 'rejection',
+    reasons: ['Your humanity was verified in under a second. The shortlist was not updated.'],
   },
 ];

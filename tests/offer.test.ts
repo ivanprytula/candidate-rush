@@ -56,6 +56,7 @@ describe('evaluateEnding', () => {
   it('includes the full set of intentionally irrational endings', () => {
     expect(FINAL_ENDINGS.map((ending) => ending.id)).toEqual([
       'job-offer',
+      'human-hired',
       'rejected',
       'position-cancelled',
       'hiring-freeze',
@@ -65,6 +66,9 @@ describe('evaluateEnding', () => {
       'underqualified',
       'recruiter-disappeared',
       'unpaid-internship',
+      'model-you-trained',
+      'position-agent',
+      'verified-human',
     ]);
   });
 
