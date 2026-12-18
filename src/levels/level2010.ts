@@ -1,0 +1,23 @@
+import type { LevelConfig } from './Level';
+import { MILESTONES_2010 } from '../content/milestones';
+
+/** 2010 — digital recruitment. Computers, email, corporate offices. */
+export const level2010: LevelConfig = {
+  id: '2010',
+  title: 'Digital recruitment',
+  eraLabel: '2010 — digital recruitment',
+  speed: 212,
+  length: 6200,
+  palette: '2010',
+  eventChance: 0.2,
+  maxEvents: 2,
+  obstaclePool: [
+    'ats-wall',
+    'unpaid-assignment',
+    'unrealistic-requirements',
+    'layoffs',
+    'hiring-freeze',
+    'ghosting',
+  ],
+  milestones: MILESTONES_2010,
+};

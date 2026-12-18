@@ -1,0 +1,35 @@
+import './style.css';
+import { CONFIG } from './config';
+import { Game } from './game/Game';
+import { Input } from './game/Input';
+
+const stage = document.getElementById('stage') as HTMLElement;
+const canvas = document.getElementById('game') as HTMLCanvasElement;
+const uiRoot = document.getElementById('ui') as HTMLElement;
+
+/** Scale the fixed 960x540 stage so the whole game fits any desktop window. */
+function fitStage(): void {
+  const margin = 20;
+  const scale = Math.min(
+    (window.innerWidth - margin) / CONFIG.canvas.width,
+    (window.innerHeight - margin) / CONFIG.canvas.height,
+    1.5,
+  );
+  stage.style.transform = `translate(-50%, -50%) scale(${Math.max(0.3, scale)})`;
+}
+
+window.addEventListener('resize', fitStage);
+fitStage();
+
+const input = new Input(window);
+const game = new Game({ canvas, uiRoot, input });
+window.addEventListener('blur', () => game.onWindowBlur());
+game.start();
+
+// Development-only handle for debugging in the browser console and QA scripts.
+declare global {
+  interface Window {
+    __careerSurvival?: Game;
+  }
+}
+if (import.meta.env.DEV) window.__careerSurvival = game;

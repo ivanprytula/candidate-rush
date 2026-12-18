@@ -1,0 +1,97 @@
+/**
+ * Every tuning knob in the game lives here.
+ * Balance changes should never require touching engine or system code.
+ */
+export const CONFIG = {
+  canvas: { width: 960, height: 540 },
+
+  /** Screen-space y of the ground surface. */
+  groundY: 420,
+
+  /** Fixed simulation step (seconds). Rendering runs at display refresh rate. */
+  fixedDt: 1 / 120,
+
+  player: {
+    width: 36,
+    height: 52,
+    duckHeight: 30,
+    /** The player stays pinned at this screen x; the world scrolls past. */
+    screenX: 220,
+    /** Multiplier on the level's auto-run speed (0.8 = 20% slower). */
+    speedMultiplier: 0.8,
+    /** Horizontal steering speed on top of auto-run, px/s (ground and air). */
+    horizontalSpeed: 300,
+    /** px/s² */
+    gravity: 2400,
+    /** Initial upward velocity (negative = up), px/s. Full jump ≈ 127px. */
+    jumpVelocity: -780,
+    /** Releasing jump early clamps upward speed to this to allow short hops. */
+    jumpCutVelocity: -300,
+    /** Forgiving hitbox insets (px). */
+    hitboxInsetX: 6,
+    hitboxInsetTop: 4,
+    hitboxInsetBottom: 2,
+  },
+
+  scoring: {
+    requiredTech: 10,
+    optionalTech: 5,
+    fragment: 2,
+    milestone: 5,
+    specialBonus: 10,
+  },
+
+  stumble: {
+    penalty: 5,
+    /** Invulnerability window after clipping an obstacle (milliseconds). */
+    iframesMs: 800,
+    /** Forward-speed multiplier while recovering from a clipped obstacle. */
+    slowFactor: 0.75,
+    /** How long the post-hit slowdown lasts before normal running resumes (seconds). */
+    slowDurationSeconds: 1.2,
+  },
+
+  offer: {
+    baseChance: 0.15,
+    scoreWeight: 0.75,
+    maxChance: 0.9,
+  },
+
+  /** Satirical reasons a rejection can cite, even for a near-perfect run. */
+  rejectionReasons: [
+    'Position cancelled.',
+    'Internal candidate selected.',
+    'Hiring budget frozen.',
+    'Company decided to replace the entire team with AI agents.',
+    'They went with someone who had 15 years of experience in a 2-year-old framework.',
+    'The role was "paused" pending a synergy realignment.',
+  ],
+
+  spawn: {
+    /** First entity placement at the start of a level (world x). */
+    firstX: 960,
+    /** Stop spawning obstacles/collectibles this far before the finish line. */
+    endMargin: 550,
+    /** Probability that a spawned collectible comes from the preferred pool. */
+    preferredBias: 0.7,
+    /** Minimum clearance between spawn slots and milestone triggers. */
+    milestoneClearance: 150,
+    /** How far past a milestone zone to nudge spawn slots. */
+    zoneNudge: 24,
+    /** Physical obstacle spacing = speed * [minGapSeconds, maxGapSeconds]. */
+    obstacleGapMinSeconds: 1.15,
+    obstacleGapJitterSeconds: 0.35,
+    /** Collectible spacing after the fragments finish = speed * gapSeconds. */
+    collectibleTailSeconds: 0.85,
+    /** Chance to repeat the same slot kind twice in a row (otherwise alternate). */
+    repeatKindChance: 0.12,
+    collectibleSize: 36,
+    collectibleMinLift: 74,
+    collectibleLiftRange: 46,
+    fragmentSize: 22,
+    fragmentFirstOffset: 96,
+    fragmentSpacing: 100,
+    fragmentTail: 30,
+  },
+
+} as const;

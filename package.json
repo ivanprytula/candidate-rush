@@ -1,0 +1,19 @@
+{
+  "name": "career-survival",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Career Survival — a satirical job-hunt platform runner through 1998, 2010 and 2026.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5",
+    "vitest": "^2.1.8"
+  }
+}

@@ -1,0 +1,102 @@
+import { CONFIG } from '../config';
+import type { CollectibleDef } from '../content/collectibles';
+
+export type ScoreCategory =
+  | 'requiredTech'
+  | 'optionalTech'
+  | 'fragment'
+  | 'milestone'
+  | 'specialBonus';
+
+export const SCORE_CATEGORIES: ScoreCategory[] = [
+  'requiredTech',
+  'optionalTech',
+  'fragment',
+  'milestone',
+  'specialBonus',
+];
+
+export const SCORE_LABELS: Record<ScoreCategory | 'penalty', string> = {
+  requiredTech: 'Required tech collected',
+  optionalTech: 'Optional tech collected',
+  fragment: 'Knowledge fragments',
+  milestone: 'Milestones reached',
+  specialBonus: 'Special bonuses (all fragments of a tech)',
+  penalty: 'Setbacks (layoffs, freezes, ghosting, stumbles)',
+};
+
+export interface ScoreBreakdown {
+  /** Number of items counted per positive category. */
+  counts: Record<ScoreCategory, number>;
+  /** Points contributed per positive category. */
+  points: Record<ScoreCategory, number>;
+  /** Points actually deducted by penalties (never below zero total). */
+  penalties: number;
+}
+
+function emptyCounts(): Record<ScoreCategory, number> {
+  return { requiredTech: 0, optionalTech: 0, fragment: 0, milestone: 0, specialBonus: 0 };
+}
+
+/** Tracks the run score and a category breakdown for the final screen. */
+export class ScoringSystem {
+  private counts: Record<ScoreCategory, number> = emptyCounts();
+  private penalties = 0;
+  total = 0;
+
+  reset(): void {
+    this.counts = emptyCounts();
+    this.penalties = 0;
+    this.total = 0;
+  }
+
+  /** Award points for a positive category. Returns the points added. */
+  add(category: ScoreCategory): number {
+    const points = CONFIG.scoring[category];
+    this.counts[category] += 1;
+    this.total += points;
+    return points;
+  }
+
+  /**
+   * Remove points (floored at zero). Returns the amount actually deducted.
+   */
+  addPenalty(points: number): number {
+    const requested = Math.max(0, Math.round(points));
+    const applied = Math.min(this.total, requested);
+    this.penalties += applied;
+    this.total -= applied;
+    return applied;
+  }
+
+  count(category: ScoreCategory): number {
+    return this.counts[category];
+  }
+
+  snapshot(): ScoreBreakdown {
+    const s = CONFIG.scoring;
+    return {
+      counts: { ...this.counts },
+      points: {
+        requiredTech: this.counts.requiredTech * s.requiredTech,
+        optionalTech: this.counts.optionalTech * s.optionalTech,
+        fragment: this.counts.fragment * s.fragment,
+        milestone: this.counts.milestone * s.milestone,
+        specialBonus: this.counts.specialBonus * s.specialBonus,
+      },
+      penalties: this.penalties,
+    };
+  }
+}
+
+/**
+ * Maximum points one spawned collectible can contribute:
+ * its base value + every fragment + the special bonus if it has fragments.
+ */
+export function collectibleMaxPoints(def: CollectibleDef, required: boolean): number {
+  const s = CONFIG.scoring;
+  const base = required ? s.requiredTech : s.optionalTech;
+  const fragments = def.fragments.length * s.fragment;
+  const bonus = def.fragments.length > 0 ? s.specialBonus : 0;
+  return base + fragments + bonus;
+}
