@@ -14,10 +14,21 @@ test.describe('title cabinet', () => {
     await expect(page.locator('.cabinet-ticker')).toHaveCount(0);
     await expect(page.locator('.title-start')).toBeFocused();
 
-    const backingStore = await page
-      .locator('#game')
-      .evaluate((canvas: HTMLCanvasElement) => ({ width: canvas.width, height: canvas.height }));
-    expect(backingStore).toEqual({ width: 1920, height: 1080 });
+    const backingStore = await page.locator('#game').evaluate((canvas: HTMLCanvasElement) => {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        width: canvas.width,
+        height: canvas.height,
+        displayedPixels: rect.width * window.devicePixelRatio,
+      };
+    });
+    // The backing store adapts to the display: it is at least the logical
+    // 960x540 resolution, at most 2x, and never more pixels than the screen
+    // can actually show (which is what keeps phones and laptops fast).
+    expect(backingStore.width / backingStore.height).toBeCloseTo(16 / 9, 2);
+    expect(backingStore.width).toBeGreaterThanOrEqual(960);
+    expect(backingStore.width).toBeLessThanOrEqual(1920);
+    expect(backingStore.width).toBeLessThanOrEqual(Math.ceil(backingStore.displayedPixels));
   });
 });
 

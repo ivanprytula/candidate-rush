@@ -47,9 +47,70 @@ export function roundedRectPath(
   ctx.closePath();
 }
 
+interface PillSprite {
+  canvas: HTMLCanvasElement;
+  width: number;
+  height: number;
+}
+
+/** Supersample factor for cached text, matching the old 2x backing store. */
+const PILL_RASTER_SCALE = 2;
+const PILL_CACHE_LIMIT = 400;
+const pillCache = new Map<string, PillSprite>();
+let measureContext: CanvasRenderingContext2D | null = null;
+
+function getMeasureContext(): CanvasRenderingContext2D {
+  if (!measureContext) {
+    measureContext = document.createElement('canvas').getContext('2d');
+    if (!measureContext) throw new Error('2D canvas context is not available');
+  }
+  return measureContext;
+}
+
+function renderPill(
+  text: string,
+  size: number,
+  padX: number,
+  font: string,
+  color: string,
+  bg: string,
+): PillSprite {
+  const measure = getMeasureContext();
+  measure.font = `700 ${size}px ${font}`;
+  const lines = text.split('\n');
+  const lineHeight = Math.round(size * 1.15);
+  const maxWidth = Math.max(...lines.map((line) => measure.measureText(line).width));
+  const boxW = Math.ceil(maxWidth + padX * 2);
+  const boxH = Math.ceil(size + (lines.length - 1) * lineHeight + 8);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.ceil(boxW * PILL_RASTER_SCALE));
+  canvas.height = Math.max(1, Math.ceil(boxH * PILL_RASTER_SCALE));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return { canvas, width: boxW, height: boxH };
+  ctx.scale(PILL_RASTER_SCALE, PILL_RASTER_SCALE);
+
+  if (bg !== 'transparent') {
+    ctx.fillStyle = bg;
+    roundedRectPath(ctx, 0, 0, boxW, boxH, 5);
+    ctx.fill();
+  }
+  ctx.fillStyle = color;
+  ctx.font = `700 ${size}px ${font}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const firstLineY = boxH / 2 - ((lines.length - 1) * lineHeight) / 2;
+  lines.forEach((line, index) => {
+    ctx.fillText(line, boxW / 2, firstLineY + index * lineHeight + 0.5);
+  });
+  return { canvas, width: boxW, height: boxH };
+}
+
 /**
  * Draw text with a small translucent pill behind it for legibility.
  * A "\n" in `text` splits it into centered lines.
+ * Pills are static strings, so each unique text/style pair is rasterized once
+ * and blitted afterwards instead of re-running measureText/fillText per frame.
  */
 export function drawPillText(
   ctx: CanvasRenderingContext2D,
@@ -66,27 +127,24 @@ export function drawPillText(
 ): void {
   const size = opts.size ?? 11;
   const padX = opts.padX ?? 6;
-  ctx.save();
-  ctx.font = `700 ${size}px ${opts.font === 'mono' ? MONO_FONT : SANS_FONT}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const lines = text.split('\n');
-  const lineHeight = Math.round(size * 1.15);
-  const maxWidth = Math.max(...lines.map((line) => ctx.measureText(line).width));
-  const boxW = Math.ceil(maxWidth + padX * 2);
-  const boxH = Math.ceil(size + (lines.length - 1) * lineHeight + 8);
+  const font = opts.font === 'mono' ? MONO_FONT : SANS_FONT;
+  const color = opts.color ?? '#f4f7ff';
   const bg = opts.bg ?? 'rgba(8,10,20,0.68)';
-  if (bg !== 'transparent') {
-    ctx.fillStyle = bg;
-    roundedRectPath(ctx, Math.round(cx - boxW / 2), Math.round(cy - boxH / 2), boxW, boxH, 5);
-    ctx.fill();
+  const key = `${font}|${size}|${padX}|${color}|${bg}|${text}`;
+
+  let sprite = pillCache.get(key);
+  if (!sprite) {
+    sprite = renderPill(text, size, padX, font, color, bg);
+    if (pillCache.size >= PILL_CACHE_LIMIT) pillCache.clear();
+    pillCache.set(key, sprite);
   }
-  ctx.fillStyle = opts.color ?? '#f4f7ff';
-  const firstLineY = cy - ((lines.length - 1) * lineHeight) / 2;
-  lines.forEach((line, index) => {
-    ctx.fillText(line, cx, firstLineY + index * lineHeight + 0.5);
-  });
-  ctx.restore();
+  ctx.drawImage(
+    sprite.canvas,
+    Math.round(cx - sprite.width / 2),
+    Math.round(cy - sprite.height / 2),
+    sprite.width,
+    sprite.height,
+  );
 }
 
 export interface ShapeSpriteDef {

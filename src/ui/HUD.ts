@@ -51,6 +51,7 @@ export class HUD {
   private readonly scoreEl: HTMLElement;
   private readonly fragEl: HTMLElement;
   private readonly fillEl: HTMLElement;
+  private readonly progressTrackEl: HTMLElement;
   private readonly ticksEl: HTMLElement;
   private readonly journeyStepsEl: HTMLElement;
   private readonly toastsEl: HTMLElement;
@@ -105,6 +106,7 @@ export class HUD {
     this.scoreEl = this.el.querySelector('.hud-score')!;
     this.fragEl = this.el.querySelector('.hud-frags')!;
     this.fillEl = this.el.querySelector('.progress-fill')!;
+    this.progressTrackEl = this.el.querySelector('.progress-track')!;
     this.ticksEl = this.el.querySelector('.progress-ticks')!;
     this.journeyStepsEl = this.el.querySelector('.journey-steps')!;
     this.toastsEl = this.el.querySelector('.toasts')!;
@@ -146,7 +148,7 @@ export class HUD {
     this.lastRoleName = '';
     this.renderPowerUps([]);
     this.fillEl.style.width = '0%';
-    this.el.querySelector<HTMLElement>('.progress-track')?.setAttribute('aria-valuenow', '0');
+    this.progressTrackEl.setAttribute('aria-valuenow', '0');
     this.updateJourney(0);
   }
 
@@ -174,7 +176,7 @@ export class HUD {
     if (Math.abs(journeyProgress - this.lastProgress) > 0.0005) {
       this.lastProgress = journeyProgress;
       this.fillEl.style.width = `${(journeyProgress * 100).toFixed(2)}%`;
-      this.el.querySelector<HTMLElement>('.progress-track')?.setAttribute(
+      this.progressTrackEl.setAttribute(
         'aria-valuenow',
         String(Math.round(journeyProgress * 100)),
       );

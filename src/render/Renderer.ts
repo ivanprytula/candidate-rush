@@ -6,7 +6,7 @@ import type { PowerUpType } from '../content/powerUps';
 import { LogoRegistry } from './LogoRegistry';
 import { TECH_LOGO_IDS } from './logos';
 import { CONCEPT_ICON_IDS } from './conceptIcons';
-import { getPalette, TECH_COLORS } from './Palette';
+import { getPalette, TECH_COLORS, type Palette } from './Palette';
 import { drawPillText, type SpriteRegistry } from './Sprite';
 
 /** What the player looks like this frame. */
@@ -156,12 +156,50 @@ const ENVIRONMENT_PROPS: Record<string, PropDrawer> = {
 /** Full-screen tint layered over the era transition, if the era defines one. */
 const ENVIRONMENT_TINT: Record<string, string> = { '2026': '#cf7656', '2030': '#c8d66a' };
 
+/** Monogram shown when a collectible's brand mark has not loaded (or has none). */
+const COLLECTIBLE_MARKS: Record<string, string> = {
+  python: 'PY',
+  javascript: 'JS',
+  typescript: 'TS',
+  postgresql: 'PG',
+  docker: 'DK',
+  kubernetes: 'K8',
+  reliability: 'RL',
+  scaling: 'SC',
+  hexagonal: 'HX',
+  cqrs: 'CQ',
+  gitops: 'GO',
+  'secret-management': 'SM',
+  'tenant-isolation': 'TI',
+  'ai-gateway': 'AG',
+  'model-gateway': 'MG',
+  'synthetic-data': 'SD',
+  'policy-as-code': 'PA',
+  canary: 'CN',
+  'ai-sdlc': 'AF',
+  'forward-deployed': 'FD',
+  evals: 'EV',
+  a2a: 'A2',
+  graphrag: 'GR',
+  'agent-orchestration': 'AO',
+  inference: 'IS',
+  observability: 'OB',
+  'prompt-security': 'PS',
+  'kill-switch': 'KS',
+  'agentic-rag': 'AR',
+  'trust-layer': 'TL',
+  'async-backbone': 'AB',
+};
+
 /**
  * Low-level canvas drawing for the world: parallax backdrop, ground, entities
  * and the placeholder player. Camera translation is applied by withWorld().
  */
 export class Renderer {
   private readonly logos = new LogoRegistry();
+  /** Offscreen rasters for things that do not change between frames. */
+  private readonly layers = new Map<string, HTMLCanvasElement>();
+  private readonly gradients = new Map<string, CanvasGradient>();
 
   constructor(
     readonly ctx: CanvasRenderingContext2D,
@@ -176,6 +214,42 @@ export class Renderer {
   /** Reset to logical 960×540 coordinates on the supersampled backing store. */
   resetTransform(): void {
     this.ctx.setTransform(this.renderScale, 0, 0, this.renderScale, 0, 0);
+  }
+
+  /**
+   * Rasterize a static drawing once into an offscreen canvas at backing-store
+   * resolution and reuse it every frame. Keys must capture everything the
+   * drawing depends on.
+   */
+  private layer(
+    key: string,
+    width: number,
+    height: number,
+    draw: (ctx: CanvasRenderingContext2D) => void,
+  ): HTMLCanvasElement {
+    let canvas = this.layers.get(key);
+    if (canvas) return canvas;
+    canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.ceil(width * this.renderScale));
+    canvas.height = Math.max(1, Math.ceil(height * this.renderScale));
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.scale(this.renderScale, this.renderScale);
+      draw(ctx);
+    }
+    this.layers.set(key, canvas);
+    return canvas;
+  }
+
+  private skyGradient(paletteId: string, palette: Palette): CanvasGradient {
+    let gradient = this.gradients.get(paletteId);
+    if (!gradient) {
+      gradient = this.ctx.createLinearGradient(0, 0, 0, CONFIG.groundY);
+      gradient.addColorStop(0, palette.skyTop);
+      gradient.addColorStop(1, palette.skyBottom);
+      this.gradients.set(paletteId, gradient);
+    }
+    return gradient;
   }
 
   clear(fill: string): void {
@@ -200,24 +274,12 @@ export class Renderer {
     const ctx = this.ctx;
     const horizon = CONFIG.groundY + 12;
 
-    // Sky gradient
-    const sky = ctx.createLinearGradient(0, 0, 0, CONFIG.groundY);
-    sky.addColorStop(0, palette.skyTop);
-    sky.addColorStop(1, palette.skyBottom);
-    ctx.fillStyle = sky;
+    // Sky gradient (cached per palette; never recreated per frame).
+    ctx.fillStyle = this.skyGradient(paletteId, palette);
     ctx.fillRect(0, 0, this.width, CONFIG.groundY + 20);
 
-    // Sun / neon orb
-    ctx.save();
-    if (palette.sunGlow) {
-      ctx.shadowColor = palette.sunGlow;
-      ctx.shadowBlur = 46;
-    }
-    ctx.fillStyle = palette.sun;
-    ctx.beginPath();
-    ctx.arc(this.width - 150, 108, palette.sunRadius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    // Sun / neon orb, including its glow, is rasterized once per palette.
+    this.drawSun(paletteId, palette);
 
     // Far skyline (slow parallax)
     this.drawSkyline(
@@ -246,6 +308,26 @@ export class Renderer {
       time,
     );
     this.drawEnvironmentTransition(paletteId, cameraX, progress, time);
+  }
+
+  /** Sun disc plus its soft glow, rasterized once and blitted thereafter. */
+  private drawSun(paletteId: string, palette: Palette): void {
+    const ctx = this.ctx;
+    const margin = 70;
+    const size = Math.ceil((palette.sunRadius + margin) * 2);
+    const sun = this.layer(`sun|${paletteId}`, size, size, (c) => {
+      c.save();
+      if (palette.sunGlow) {
+        c.shadowColor = palette.sunGlow;
+        c.shadowBlur = 46;
+      }
+      c.fillStyle = palette.sun;
+      c.beginPath();
+      c.arc(size / 2, size / 2, palette.sunRadius, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    });
+    ctx.drawImage(sun, Math.round(this.width - 150 - size / 2), Math.round(108 - size / 2), size, size);
   }
 
   private drawEnvironmentTransition(
@@ -332,47 +414,94 @@ export class Renderer {
     seed: number,
     time: number,
   ): void {
-    const ctx = this.ctx;
-    const start = Math.floor(offset / spacing) - 1;
-    const end = start + Math.ceil(this.width / spacing) + 3;
+    // A whole number of buildings makes the strip tile seamlessly, so it is
+    // rasterized once and then blitted twice per frame. The hash index wraps
+    // modulo the tile length, which keeps every tile identical.
+    const count = Math.max(8, Math.ceil(1400 / spacing));
+    const tileWidth = spacing * count;
+    const key = `skyline|${seed}|${spacing}|${color}|${windowColor ?? '-'}|${minHeight}|${maxHeight}|${horizon}`;
+    const tile = this.layer(key, tileWidth, horizon, (c) => {
+      for (let i = 0; i < count; i++) {
+        this.paintSkylineBuilding(
+          c,
+          i,
+          0,
+          spacing,
+          maxWidth,
+          color,
+          windowColor,
+          minHeight,
+          maxHeight,
+          horizon,
+          seed,
+        );
+      }
+    });
 
+    const shift = ((offset % tileWidth) + tileWidth) % tileWidth;
+    this.ctx.drawImage(tile, -shift, 0, tileWidth, horizon);
+    this.ctx.drawImage(tile, tileWidth - shift, 0, tileWidth, horizon);
+
+    // Blinking aviation lights stay animated on top of the cached silhouettes.
+    const start = Math.floor((shift - spacing) / spacing);
+    const end = Math.ceil((shift + this.width) / spacing) + 1;
     for (let i = start; i <= end; i++) {
-      const h1 = this.hash(i * 3.17 + seed * 11.3);
-      const h2 = this.hash(i * 7.71 + seed * 5.9);
+      const wrapped = ((i % count) + count) % count;
+      const h2 = this.hash(wrapped * 7.71 + seed * 5.9);
+      if (h2 <= 0.72 || Math.sin(time * 2 + i) <= 0.6) continue;
+      const h1 = this.hash(wrapped * 3.17 + seed * 11.3);
       const h = Math.round(minHeight + (maxHeight - minHeight) * h1);
       const w = Math.round(spacing * (0.5 + 0.32 * h2));
-      const x = Math.round(i * spacing - offset + (spacing - w) * 0.45);
-      const y = horizon - h;
+      const x = Math.round(i * spacing - shift + (spacing - w) * 0.45);
+      this.ctx.fillStyle = '#ff6b6b';
+      this.ctx.fillRect(x + Math.round(w * 0.5) - 3, horizon - h - 16, 6, 4);
+    }
+  }
 
-      ctx.fillStyle = color;
-      ctx.fillRect(x, y, Math.min(w, maxWidth + 30), h);
+  /** One building of the skyline strip, drawn at world index `i` minus `offset`. */
+  private paintSkylineBuilding(
+    ctx: CanvasRenderingContext2D,
+    i: number,
+    offset: number,
+    spacing: number,
+    maxWidth: number,
+    color: string,
+    windowColor: string | null,
+    minHeight: number,
+    maxHeight: number,
+    horizon: number,
+    seed: number,
+  ): void {
+    const h1 = this.hash(i * 3.17 + seed * 11.3);
+    const h2 = this.hash(i * 7.71 + seed * 5.9);
+    const h = Math.round(minHeight + (maxHeight - minHeight) * h1);
+    const w = Math.round(spacing * (0.5 + 0.32 * h2));
+    const x = Math.round(i * spacing - offset + (spacing - w) * 0.45);
+    const y = horizon - h;
 
-      // Rooftop details for silhouette variety
-      if (h2 > 0.72) {
-        ctx.fillRect(x + Math.round(w * 0.5) - 2, y - 12, 4, 12);
-        // Blinking aviation light
-        if (Math.sin(time * 2 + i) > 0.6) {
-          ctx.fillStyle = '#ff6b6b';
-          ctx.fillRect(x + Math.round(w * 0.5) - 3, y - 16, 6, 4);
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, Math.min(w, maxWidth + 30), h);
+
+    // Rooftop details for silhouette variety
+    if (h2 > 0.72) {
+      ctx.fillRect(x + Math.round(w * 0.5) - 2, y - 12, 4, 12);
+    } else if (h2 < 0.25) {
+      ctx.fillRect(x + 6, y - 7, Math.max(8, w - 12), 7);
+    }
+
+    if (windowColor) {
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = windowColor;
+      const cols = Math.max(2, Math.floor((w - 10) / 12));
+      const rows = Math.max(1, Math.floor((h - 16) / 14));
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const lit = this.hash(i * 31 + r * 7 + c * 13 + seed) > 0.42;
+          if (lit) ctx.fillRect(x + 7 + c * 12, y + 10 + r * 14, 5, 7);
         }
-      } else if (h2 < 0.25) {
-        ctx.fillRect(x + 6, y - 7, Math.max(8, w - 12), 7);
       }
-
-      if (windowColor) {
-        ctx.save();
-        ctx.globalAlpha = 0.55;
-        ctx.fillStyle = windowColor;
-        const cols = Math.max(2, Math.floor((w - 10) / 12));
-        const rows = Math.max(1, Math.floor((h - 16) / 14));
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            const lit = this.hash(i * 31 + r * 7 + c * 13 + seed) > 0.42;
-            if (lit) ctx.fillRect(x + 7 + c * 12, y + 10 + r * 14, 5, 7);
-          }
-        }
-        ctx.restore();
-      }
+      ctx.restore();
     }
   }
 
@@ -419,40 +548,7 @@ export class Renderer {
   }
 
   private collectibleMark(id: string, name: string): string {
-    const marks: Record<string, string> = {
-      python: 'PY',
-      javascript: 'JS',
-      typescript: 'TS',
-      postgresql: 'PG',
-      docker: 'DK',
-      kubernetes: 'K8',
-      reliability: 'RL',
-      scaling: 'SC',
-      hexagonal: 'HX',
-      cqrs: 'CQ',
-      gitops: 'GO',
-      'secret-management': 'SM',
-      'tenant-isolation': 'TI',
-      'ai-gateway': 'AG',
-      'model-gateway': 'MG',
-      'synthetic-data': 'SD',
-      'policy-as-code': 'PA',
-      canary: 'CN',
-      'ai-sdlc': 'AF',
-      'forward-deployed': 'FD',
-      evals: 'EV',
-      a2a: 'A2',
-      graphrag: 'GR',
-      'agent-orchestration': 'AO',
-      inference: 'IS',
-      observability: 'OB',
-      'prompt-security': 'PS',
-      'kill-switch': 'KS',
-      'agentic-rag': 'AR',
-      'trust-layer': 'TL',
-      'async-backbone': 'AB',
-    };
-    return marks[id] ?? name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase();
+    return COLLECTIBLE_MARKS[id] ?? name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase();
   }
 
   drawFragment(def: FragmentDef, x: number, y: number, size: number, time: number): void {
@@ -884,16 +980,24 @@ export class Renderer {
   /** The candidate runner keeps the same silhouette through all four eras. */
   drawPlayer(p: PlayerVisual, time: number): void {
     if (p.flash) return;
-    const ctx = this.ctx;
-    const x = Math.round(p.x);
-    const y = Math.round(p.y);
     const frame = Math.floor(time * 12) % 4;
-    const step = [0, 1, 0, -1][frame];
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(p.w / 36, p.h / 52);
+    const pose = p.ducking ? 'duck' : p.grounded ? 'run' : 'air';
+    // The runner is vector art redrawn every frame; rasterize each pose/frame
+    // once at native 36×52 and blit it instead.
+    const sprite = this.layer(`player|${pose}|${frame}`, 36, 52, (ctx) => {
+      this.paintPlayer(ctx, pose, frame);
+    });
+    this.ctx.drawImage(sprite, Math.round(p.x), Math.round(p.y), p.w, p.h);
+  }
 
-    if (p.ducking) {
+  private paintPlayer(
+    ctx: CanvasRenderingContext2D,
+    pose: 'duck' | 'run' | 'air',
+    frame: number,
+  ): void {
+    const step = [0, 1, 0, -1][frame];
+
+    if (pose === 'duck') {
       // The exact same jacket, hair and red tie read clearly in a slide.
       ctx.fillStyle = DARK;
       ctx.fillRect(2, 20, 32, 24);
@@ -922,17 +1026,16 @@ export class Renderer {
       ctx.fillStyle = TIE;
       ctx.fillRect(10, 44, 5, 2);
       ctx.fillRect(29, 44, 5, 2);
-      ctx.restore();
       return;
     }
 
     // A compact six-part run cycle with a tucked airborne pose.
-    if (p.grounded) {
-      this.drawLeg(7 + step * 3, 36, 9, 12);
-      this.drawLeg(20 - step * 3, 36, 9, 12);
+    if (pose === 'run') {
+      this.drawLeg(ctx, 7 + step * 3, 36, 9, 12);
+      this.drawLeg(ctx, 20 - step * 3, 36, 9, 12);
     } else {
-      this.drawLeg(7, 36, 10, 10);
-      this.drawLeg(20, 33, 10, 10);
+      this.drawLeg(ctx, 7, 36, 10, 10);
+      this.drawLeg(ctx, 20, 33, 10, 10);
     }
 
     // A small CV folder sits behind the shoulder.
@@ -958,8 +1061,8 @@ export class Renderer {
     ctx.fillRect(16, 26, 7, 3);
 
     // Swinging arm and hand; lifted during a jump.
-    const armSwing = p.grounded ? step * 3 : 0;
-    const armY = p.grounded ? 23 + Math.abs(step) : 18;
+    const armSwing = pose === 'run' ? step * 3 : 0;
+    const armY = pose === 'run' ? 23 + Math.abs(step) : 18;
     ctx.fillStyle = DARK;
     ctx.fillRect(25 - armSwing, armY, 8, 13);
     ctx.fillStyle = SHIRT;
@@ -980,12 +1083,15 @@ export class Renderer {
     ctx.fillRect(21, 10, 3, 3);
     ctx.fillStyle = HAIR;
     ctx.fillRect(19, 16, 6, 2);
-
-    ctx.restore();
   }
 
-  private drawLeg(x: number, yTop: number, w: number, h: number): void {
-    const ctx = this.ctx;
+  private drawLeg(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    yTop: number,
+    w: number,
+    h: number,
+  ): void {
     ctx.fillStyle = DARK;
     ctx.fillRect(x, yTop, w, h);
     ctx.fillStyle = PANTS;

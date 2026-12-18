@@ -6,8 +6,12 @@ export const CONFIG = {
   canvas: {
     width: 960,
     height: 540,
-    /** Backing-store multiplier: keeps canvas text and logos crisp when the stage is scaled. */
-    renderScale: 2,
+    /**
+     * Upper bound for the backing-store multiplier. The actual scale adapts to
+     * the displayed size and device pixel ratio (see Game), so a phone that
+     * letterboxes the canvas does not rasterize 4x more pixels than it shows.
+     */
+    maxRenderScale: 2,
   },
 
   /** Screen-space y of the ground surface. */

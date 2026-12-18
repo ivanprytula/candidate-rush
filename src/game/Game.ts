@@ -9,7 +9,7 @@ import type { PowerUp } from '../entities/PowerUp';
 import type { ChallengePickup } from '../entities/ChallengePickup';
 import { Player } from '../entities/Player';
 import { BASE_LEVELS, LEVELS, type LevelConfig } from '../levels';
-import { Renderer } from '../render/Renderer';
+import { Renderer, type PlayerVisual } from '../render/Renderer';
 import { getPalette } from '../render/Palette';
 import { createSpriteRegistry } from '../render/sprites';
 import { Store, type RunRecord } from '../storage';
@@ -60,6 +60,22 @@ export interface GameOptions {
   uiRoot: HTMLElement;
   input: Input;
   store?: Store;
+}
+
+/**
+ * Pick a backing-store multiplier that matches what the screen can actually
+ * show: displayed CSS size x device pixel ratio, clamped to [1, maxRenderScale]
+ * and rounded to a quarter so the backing store stays integral. On a phone the
+ * canvas is letterboxed to a few hundred CSS pixels, so 2x would rasterize
+ * several times more pixels than the display has.
+ */
+function resolveRenderScale(canvas: HTMLCanvasElement, logicalWidth: number): number {
+  const max = CONFIG.canvas.maxRenderScale;
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width <= 0) return max;
+  const dpr = typeof window !== 'undefined' && window.devicePixelRatio ? window.devicePixelRatio : 1;
+  const raw = Math.min(max, Math.max(1, (rect.width / logicalWidth) * dpr));
+  return Math.round(raw * 4) / 4;
 }
 
 /**
@@ -116,15 +132,25 @@ export class Game {
   private rankTitle = 'Applicant';
   private runSeed = 0;
   private elapsed = 0;
+  /** Reused each frame so the render path allocates nothing. */
+  private readonly playerVisual: PlayerVisual = {
+    x: 0,
+    y: 0,
+    w: 0,
+    h: 0,
+    grounded: false,
+    ducking: false,
+    flash: false,
+  };
 
   constructor(options: GameOptions) {
-    const ctx = options.canvas.getContext('2d');
+    const ctx = options.canvas.getContext('2d', { alpha: false });
     if (!ctx) throw new Error('2D canvas context is not available');
     const width = CONFIG.canvas.width;
     const height = CONFIG.canvas.height;
-    const renderScale = CONFIG.canvas.renderScale;
-    options.canvas.width = width * renderScale;
-    options.canvas.height = height * renderScale;
+    const renderScale = resolveRenderScale(options.canvas, width);
+    options.canvas.width = Math.round(width * renderScale);
+    options.canvas.height = Math.round(height * renderScale);
 
     this.canvas = options.canvas;
     this.renderer = new Renderer(ctx, width, height, createSpriteRegistry(), renderScale);
@@ -1082,19 +1108,15 @@ export class Game {
       }
 
       const p = this.player;
-      const flash = p.iframes > 0 && Math.floor((time * 1000) / 70) % 2 === 0;
-      r.drawPlayer(
-        {
-          x: p.x,
-          y: p.y,
-          w: p.width,
-          h: p.height,
-          grounded: p.grounded,
-          ducking: p.ducking,
-          flash,
-        },
-        time,
-      );
+      const visual = this.playerVisual;
+      visual.x = p.x;
+      visual.y = p.y;
+      visual.w = p.width;
+      visual.h = p.height;
+      visual.grounded = p.grounded;
+      visual.ducking = p.ducking;
+      visual.flash = p.iframes > 0 && Math.floor((time * 1000) / 70) % 2 === 0;
+      r.drawPlayer(visual, time);
     });
 
     // HUD is DOM, but syncing here keeps it at most once per rendered frame.
