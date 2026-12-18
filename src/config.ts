@@ -14,19 +14,22 @@ export const CONFIG = {
   player: {
     width: 36,
     height: 52,
-    duckHeight: 30,
+    duckHeight: 24,
     /** The player stays pinned at this screen x; the world scrolls past. */
     screenX: 220,
     /** Multiplier on the level's auto-run speed (0.8 = 20% slower). */
     speedMultiplier: 0.8,
     /** Horizontal steering speed on top of auto-run, px/s (ground and air). */
     horizontalSpeed: 300,
+    /** Maximum grounded/airborne jumps before landing. */
+    maxJumps: 2,
     /** px/s² */
     gravity: 2400,
     /** Initial upward velocity (negative = up), px/s. Full jump ≈ 127px. */
     jumpVelocity: -780,
     /** Releasing jump early clamps upward speed to this to allow short hops. */
     jumpCutVelocity: -300,
+    doubleJumpVelocity: -690,
     /** Forgiving hitbox insets (px). */
     hitboxInsetX: 6,
     hitboxInsetTop: 4,
@@ -39,6 +42,7 @@ export const CONFIG = {
     fragment: 2,
     milestone: 5,
     specialBonus: 10,
+    combinationBonus: 15,
   },
 
   stumble: {
@@ -55,6 +59,8 @@ export const CONFIG = {
     baseChance: 0.15,
     scoreWeight: 0.75,
     maxChance: 0.9,
+    /** A surprise restructuring can override a rolled offer. */
+    marketOverrideChance: 0.08,
   },
 
   /** Satirical reasons a rejection can cite, even for a near-perfect run. */
@@ -65,6 +71,7 @@ export const CONFIG = {
     'Company decided to replace the entire team with AI agents.',
     'They went with someone who had 15 years of experience in a 2-year-old framework.',
     'The role was "paused" pending a synergy realignment.',
+    'Position eliminated during organizational restructuring.',
   ],
 
   spawn: {
@@ -85,9 +92,16 @@ export const CONFIG = {
     collectibleTailSeconds: 0.85,
     /** Chance to repeat the same slot kind twice in a row (otherwise alternate). */
     repeatKindChance: 0.12,
+    /** Approximate distance between power-up spawn candidates. */
+    powerUpGap: 1850,
+    powerUpSize: 30,
     collectibleSize: 36,
     collectibleMinLift: 74,
     collectibleLiftRange: 46,
+    /** A minority of technologies spawn in a higher, double-jump lane. */
+    highCollectibleChance: 0.24,
+    highCollectibleMinLift: 145,
+    highCollectibleLiftRange: 40,
     fragmentSize: 22,
     fragmentFirstOffset: 96,
     fragmentSpacing: 100,

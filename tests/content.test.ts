@@ -16,7 +16,10 @@ describe('content integrity', () => {
     for (const c of COLLECTIBLES) {
       expect(COLLECTIBLE_BY_ID[c.id]).toBe(c);
       expect(c.name.length).toBeGreaterThan(0);
+      expect(c.description.length).toBeGreaterThan(10);
       expect(c.fragments.length).toBeGreaterThanOrEqual(1);
+      expect(c.relatedIds.length).toBeGreaterThan(0);
+      for (const relatedId of c.relatedIds) expect(COLLECTIBLE_BY_ID[relatedId], relatedId).toBeDefined();
     }
   });
 
@@ -42,6 +45,28 @@ describe('content integrity', () => {
       expect(FRAGMENTS[f.id]).toBe(f);
       expect(f.explanation.split(/\s+/).length).toBeGreaterThanOrEqual(8);
     }
+  });
+
+  it('includes the Iteration 2 collectible categories and expanded catalog', () => {
+    expect(COLLECTIBLES.length).toBeGreaterThanOrEqual(29);
+    expect(new Set(COLLECTIBLES.map((item) => item.category))).toEqual(
+      new Set(['language', 'framework', 'database', 'cloud', 'tool', 'concept', 'skill', 'architecture', 'infrastructure', 'ai']),
+    );
+    for (const id of ['mongodb', 'git', 'linux', 'microservices', 'oauth2', 'agents', 'event-driven']) {
+      expect(COLLECTIBLE_BY_ID[id]).toBeDefined();
+    }
+  });
+
+  it('keeps the high collectible lane within double-jump reach', () => {
+    const p = CONFIG.player;
+    const firstJumpHeight = jumpHeight(p.jumpVelocity, p.gravity);
+    const secondJumpHeight = jumpHeight(p.doubleJumpVelocity, p.gravity);
+    expect(CONFIG.spawn.highCollectibleMinLift).toBeLessThan(firstJumpHeight + secondJumpHeight);
+    expect(CONFIG.spawn.highCollectibleMinLift + CONFIG.spawn.highCollectibleLiftRange).toBeLessThan(
+      firstJumpHeight + secondJumpHeight,
+    );
+    expect(CONFIG.spawn.highCollectibleChance).toBeGreaterThan(0);
+    expect(CONFIG.spawn.highCollectibleChance).toBeLessThan(0.5);
   });
 
   it('every collectible is used by at least one career and references real careers', () => {
@@ -94,9 +119,10 @@ describe('content integrity', () => {
       }
     }
     // At least one named obstacle per spec example category.
-    for (const id of ['layoffs', 'ats-wall', 'hiring-freeze', 'ghosting', 'unrealistic-requirements', 'unpaid-assignment', 'ai-replacement']) {
+    for (const id of ['layoffs', 'ats-wall', 'hiring-freeze', 'ghosting', 'unrealistic-requirements', 'unpaid-assignment', 'ai-replacement', 'calendar-wall', 'portfolio-stack', 'recruiter-screen']) {
       expect(OBSTACLE_BY_ID[id], id).toBeDefined();
     }
+    expect(OBSTACLE_BY_ID['calendar-wall'].position).toBe('overhead');
   });
 
   it('hiring freeze is a narrow physical barrier the player can jump over', () => {
@@ -162,18 +188,15 @@ describe('level definitions', () => {
     const peak = jumpHeight(p.jumpVelocity, p.gravity);
     const airtime = jumpAirtime(p.jumpVelocity, p.gravity);
     for (const level of LEVELS) {
-      const widest = Math.max(
-        ...level.obstaclePool
-          .filter((id) => OBSTACLE_BY_ID[id].kind === 'physical')
-          .map((id) => OBSTACLE_BY_ID[id].width),
-      );
+      const groundObstacles = level.obstaclePool
+        .map((id) => OBSTACLE_BY_ID[id])
+        .filter((obstacle) => obstacle.kind === 'physical' && obstacle.position !== 'overhead');
+      const widest = Math.max(...groundObstacles.map((obstacle) => obstacle.width));
       // Horizontal distance covered during a full jump must exceed the obstacle
       // width plus the player's width (with margin), and peak height must clear it.
       expect(airtime * level.speed).toBeGreaterThan(widest + p.width);
       const tallest = Math.max(
-        ...level.obstaclePool
-          .filter((id) => OBSTACLE_BY_ID[id].kind === 'physical')
-          .map((id) => OBSTACLE_BY_ID[id].height),
+        ...groundObstacles.map((obstacle) => obstacle.height),
       );
       expect(peak).toBeGreaterThan(tallest);
     }

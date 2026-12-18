@@ -6,7 +6,8 @@ export type ScoreCategory =
   | 'optionalTech'
   | 'fragment'
   | 'milestone'
-  | 'specialBonus';
+  | 'specialBonus'
+  | 'combinationBonus';
 
 export const SCORE_CATEGORIES: ScoreCategory[] = [
   'requiredTech',
@@ -14,6 +15,7 @@ export const SCORE_CATEGORIES: ScoreCategory[] = [
   'fragment',
   'milestone',
   'specialBonus',
+  'combinationBonus',
 ];
 
 export const SCORE_LABELS: Record<ScoreCategory | 'penalty', string> = {
@@ -22,6 +24,7 @@ export const SCORE_LABELS: Record<ScoreCategory | 'penalty', string> = {
   fragment: 'Knowledge fragments',
   milestone: 'Milestones reached',
   specialBonus: 'Special bonuses (all fragments of a tech)',
+  combinationBonus: 'Knowledge combinations',
   penalty: 'Setbacks (layoffs, freezes, ghosting, stumbles)',
 };
 
@@ -35,25 +38,46 @@ export interface ScoreBreakdown {
 }
 
 function emptyCounts(): Record<ScoreCategory, number> {
-  return { requiredTech: 0, optionalTech: 0, fragment: 0, milestone: 0, specialBonus: 0 };
+  return {
+    requiredTech: 0,
+    optionalTech: 0,
+    fragment: 0,
+    milestone: 0,
+    specialBonus: 0,
+    combinationBonus: 0,
+  };
+}
+
+function emptyPoints(): Record<ScoreCategory, number> {
+  return {
+    requiredTech: 0,
+    optionalTech: 0,
+    fragment: 0,
+    milestone: 0,
+    specialBonus: 0,
+    combinationBonus: 0,
+  };
 }
 
 /** Tracks the run score and a category breakdown for the final screen. */
 export class ScoringSystem {
   private counts: Record<ScoreCategory, number> = emptyCounts();
+  private points: Record<ScoreCategory, number> = emptyPoints();
   private penalties = 0;
   total = 0;
 
   reset(): void {
     this.counts = emptyCounts();
+    this.points = emptyPoints();
     this.penalties = 0;
     this.total = 0;
   }
 
   /** Award points for a positive category. Returns the points added. */
-  add(category: ScoreCategory): number {
-    const points = CONFIG.scoring[category];
+  add(category: ScoreCategory, pointsOverride?: number): number {
+    const points = pointsOverride ?? CONFIG.scoring[category];
     this.counts[category] += 1;
+    this.points[category] += points;
     this.total += points;
     return points;
   }
@@ -74,16 +98,9 @@ export class ScoringSystem {
   }
 
   snapshot(): ScoreBreakdown {
-    const s = CONFIG.scoring;
     return {
       counts: { ...this.counts },
-      points: {
-        requiredTech: this.counts.requiredTech * s.requiredTech,
-        optionalTech: this.counts.optionalTech * s.optionalTech,
-        fragment: this.counts.fragment * s.fragment,
-        milestone: this.counts.milestone * s.milestone,
-        specialBonus: this.counts.specialBonus * s.specialBonus,
-      },
+      points: { ...this.points },
       penalties: this.penalties,
     };
   }

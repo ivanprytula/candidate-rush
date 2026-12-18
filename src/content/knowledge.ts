@@ -8,6 +8,10 @@ export interface FragmentDef {
   name: string;
   /** One or two sentence explanation shown in the pickup tooltip. */
   explanation: string;
+  /** Optional difficulty metadata for future knowledge challenges. */
+  difficulty?: 1 | 2 | 3;
+  /** Optional external reference for curious players. */
+  readingUrl?: string;
 }
 
 export const FRAGMENTS: Record<string, FragmentDef> = {
@@ -448,5 +452,132 @@ export const FRAGMENTS: Record<string, FragmentDef> = {
     name: 'Rate Limiting',
     explanation:
       'Restricting how many requests a client can make in a period, protecting services from abuse and overload.',
+  },
+  documents: {
+    id: 'documents',
+    name: 'Documents',
+    explanation: 'MongoDB stores records as BSON documents, allowing nested fields and flexible schemas.',
+    difficulty: 1,
+  },
+  'aggregation-pipeline': {
+    id: 'aggregation-pipeline',
+    name: 'Aggregation Pipeline',
+    explanation: 'A sequence of stages that filters, groups, reshapes and summarizes MongoDB documents.',
+    difficulty: 2,
+  },
+  'replica-sets': {
+    id: 'replica-sets',
+    name: 'Replica Sets',
+    explanation: 'A group of MongoDB servers that maintain copies of data and elect a primary for writes.',
+    difficulty: 2,
+  },
+  commits: {
+    id: 'commits',
+    name: 'Commits',
+    explanation: 'A commit records a snapshot of changes with a message, forming a durable point in project history.',
+    difficulty: 1,
+  },
+  branches: {
+    id: 'branches',
+    name: 'Branches',
+    explanation: 'Branches let developers work on parallel lines of change before merging work together.',
+    difficulty: 1,
+  },
+  'merge-conflicts': {
+    id: 'merge-conflicts',
+    name: 'Merge Conflicts',
+    explanation: 'A conflict occurs when Git cannot automatically reconcile overlapping edits from separate branches.',
+    difficulty: 2,
+  },
+  processes: {
+    id: 'processes',
+    name: 'Processes',
+    explanation: 'A process is a running program with its own address space and operating-system resources.',
+    difficulty: 1,
+  },
+  permissions: {
+    id: 'permissions',
+    name: 'Permissions',
+    explanation: 'Linux permissions determine which users may read, modify or execute a file or directory.',
+    difficulty: 1,
+  },
+  shell: {
+    id: 'shell',
+    name: 'Shell',
+    explanation: 'A shell interprets commands and connects programs, files and operating-system services.',
+    difficulty: 1,
+  },
+  'service-boundaries': {
+    id: 'service-boundaries',
+    name: 'Service Boundaries',
+    explanation: 'Good service boundaries keep related behavior together and reduce unnecessary coupling.',
+    difficulty: 2,
+  },
+  'service-discovery': {
+    id: 'service-discovery',
+    name: 'Service Discovery',
+    explanation: 'A mechanism that lets services find the current network locations of other services.',
+    difficulty: 2,
+  },
+  'distributed-failures': {
+    id: 'distributed-failures',
+    name: 'Distributed Failures',
+    explanation: 'Networks fail partially: requests can time out, arrive late or succeed without a response.',
+    difficulty: 3,
+  },
+  'access-tokens': {
+    id: 'access-tokens',
+    name: 'Access Tokens',
+    explanation: 'A credential that grants scoped access to a protected resource for a limited purpose or duration.',
+    difficulty: 1,
+  },
+  'authorization-code': {
+    id: 'authorization-code',
+    name: 'Authorization Code',
+    explanation: 'A short-lived code exchanged by a client for tokens in the OAuth authorization-code flow.',
+    difficulty: 2,
+    readingUrl: 'https://oauth.net/2/grant-types/authorization-code/',
+  },
+  scopes: {
+    id: 'scopes',
+    name: 'Scopes',
+    explanation: 'Scopes describe the permissions a client requests, such as reading a profile or writing files.',
+    difficulty: 1,
+  },
+  'tool-calling': {
+    id: 'tool-calling',
+    name: 'Tool Calling',
+    explanation: 'A model can request a structured tool call; application code executes it and returns the result.',
+    difficulty: 2,
+  },
+  'agent-loops': {
+    id: 'agent-loops',
+    name: 'Agent Loops',
+    explanation: 'An agent loop alternates between model decisions, tool execution and checking whether a goal is met.',
+    difficulty: 2,
+  },
+  guardrails: {
+    id: 'guardrails',
+    name: 'Guardrails',
+    explanation: 'Guardrails constrain or inspect model inputs and outputs to reduce unsafe or unwanted behavior.',
+    difficulty: 2,
+  },
+  'event-producers': {
+    id: 'event-producers',
+    name: 'Event Producers',
+    explanation: 'Producers publish facts about something that happened without dictating how each consumer reacts.',
+    difficulty: 1,
+  },
+  'event-consumers': {
+    id: 'event-consumers',
+    name: 'Event Consumers',
+    explanation: 'Consumers subscribe to events and process them independently of the systems that produced them.',
+    difficulty: 1,
+  },
+  'delivery-semantics': {
+    id: 'delivery-semantics',
+    name: 'Delivery Semantics',
+    explanation: 'At-most-once, at-least-once and exactly-once describe delivery guarantees and their trade-offs.',
+    difficulty: 3,
   },
 };

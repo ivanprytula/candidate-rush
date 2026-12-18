@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../src/config';
-import { computeOfferChance, evaluateOffer } from '../src/systems/OfferSystem';
+import { computeOfferChance, evaluateCareerOffer, evaluateOffer } from '../src/systems/OfferSystem';
 
 describe('computeOfferChance', () => {
   it('gives the base chance for a zero score', () => {
@@ -74,5 +74,33 @@ describe('evaluateOffer', () => {
       if (evaluateOffer(score, maxScore, rng).offered) offered++;
     }
     expect(offered / trials).toBeCloseTo(expected, 1);
+  });
+});
+
+describe('evaluateCareerOffer', () => {
+  it('uses the three evaluation dimensions for the offer chance', () => {
+    const strong = evaluateCareerOffer(
+      { skillMatch: 100, knowledge: 100, careerProgression: 100 },
+      () => 0.5,
+    );
+    const weak = evaluateCareerOffer(
+      { skillMatch: 0, knowledge: 0, careerProgression: 0 },
+      () => 0.99,
+    );
+    expect(strong.chance).toBe(CONFIG.offer.maxChance);
+    expect(weak.chance).toBe(CONFIG.offer.baseChance);
+  });
+
+  it('can let the market override an otherwise successful offer', () => {
+    const rolls = [0, 0];
+    let index = 0;
+    const result = evaluateCareerOffer(
+      { skillMatch: 100, knowledge: 100, careerProgression: 100 },
+      () => rolls[index++],
+    );
+    expect(result.offered).toBe(false);
+    expect(result.marketOverride).toBe(true);
+    expect(result.reason).toContain('organizational restructuring');
+    expect(result.chance).toBe(CONFIG.offer.maxChance);
   });
 });

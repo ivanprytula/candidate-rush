@@ -73,6 +73,33 @@ describe('Player', () => {
     );
   });
 
+  it('supports a second jump in the air but no third jump before landing', () => {
+    const player = new Player(0);
+    player.update(STEP, { ...IDLE, jumpPressed: true, jumpHeld: true }, SPEED);
+    expect(player.jumpCount).toBe(1);
+    for (let i = 0; i < 20; i++) {
+      player.update(STEP, { ...IDLE, jumpHeld: true }, SPEED);
+    }
+
+    player.update(STEP, { ...IDLE, jumpPressed: true, jumpHeld: true }, SPEED);
+    expect(player.jumpCount).toBe(2);
+    expect(player.vy).toBeLessThan(0);
+
+    const velocityBeforeThirdPress = player.vy;
+    player.update(STEP, { ...IDLE, jumpPressed: true, jumpHeld: true }, SPEED);
+    expect(player.jumpCount).toBe(2);
+    expect(player.vy).toBeGreaterThan(velocityBeforeThirdPress);
+  });
+
+  it('slides with a lower hitbox while preserving grounded feet position', () => {
+    const player = new Player(0);
+    player.update(STEP, { ...IDLE, duckHeld: true }, SPEED);
+    expect(player.ducking).toBe(true);
+    expect(player.height).toBe(CONFIG.player.duckHeight);
+    expect(player.bottom).toBe(CONFIG.groundY);
+    expect(player.hitbox.h).toBeLessThan(CONFIG.player.height);
+  });
+
   it('cancels horizontal steering when both directions are held and never runs past world x = 0', () => {
     const both = new Player(1000);
     run(both, 1, SPEED, { ...IDLE, leftHeld: true, rightHeld: true });

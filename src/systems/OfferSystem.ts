@@ -7,6 +7,14 @@ export interface OfferResult {
   chance: number;
   /** Satirical rejection reason, or null when offered. */
   reason: string | null;
+  /** True when a market event overrode an otherwise successful offer roll. */
+  marketOverride?: boolean;
+}
+
+export interface CareerEvaluation {
+  skillMatch: number;
+  knowledge: number;
+  careerProgression: number;
 }
 
 /**
@@ -33,4 +41,22 @@ export function evaluateOffer(
   const list = reasons.length > 0 ? reasons : ['Position cancelled.'];
   const index = Math.min(list.length - 1, Math.floor(rng() * list.length));
   return { offered: false, chance, reason: list[index] };
+}
+
+export function evaluateCareerOffer(
+  evaluation: CareerEvaluation,
+  rng: () => number = Math.random,
+): OfferResult {
+  const overall =
+    evaluation.skillMatch * 0.45 +
+    evaluation.knowledge * 0.3 +
+    evaluation.careerProgression * 0.25;
+  const result = evaluateOffer(overall, 100, rng);
+  if (!result.offered || rng() >= CONFIG.offer.marketOverrideChance) return result;
+  return {
+    offered: false,
+    chance: result.chance,
+    reason: 'Position eliminated during organizational restructuring.',
+    marketOverride: true,
+  };
 }

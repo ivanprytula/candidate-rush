@@ -98,4 +98,7 @@ export const TECH_COLORS: Record<Category, string> = {
   tool: '#8fdc6a',
   concept: '#ff7c7c',
   skill: '#ff9f5a',
+  architecture: '#fb7185',
+  infrastructure: '#60a5fa',
+  ai: '#c084fc',
 };

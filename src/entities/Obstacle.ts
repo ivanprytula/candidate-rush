@@ -1,4 +1,5 @@
 import type { ObstacleDef } from '../content/obstacles';
+import { CONFIG } from '../config';
 import { insetRect, type Rect } from '../game/Collision';
 
 /** A placed obstacle: physical ones are jumped over, event ones fire dialogs. */
@@ -14,7 +15,10 @@ export class Obstacle {
   constructor(def: ObstacleDef, x: number, groundY: number) {
     this.def = def;
     this.x = x;
-    this.y = groundY - def.height;
+    this.y =
+      def.position === 'overhead'
+        ? groundY - CONFIG.player.height - 8
+        : groundY - def.height;
   }
 
   get rect(): Rect {

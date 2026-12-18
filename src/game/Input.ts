@@ -174,13 +174,25 @@ export class Input {
     }
 
     const code = resolveKeyCode(e);
-    // Let focused buttons / inputs handle their own keyboard activation.
-    if (this.isUiControl(e.target)) return;
     // Keep focus in the page during play; menus and overlays keep native Tab.
     if (code === 'Tab' && this.trapTab) {
-      e.preventDefault();
+      const link = this.target.document.querySelector<HTMLAnchorElement>(
+        '.toasts .toast:not(.toast-out) .toast-link',
+      );
+      if (link) {
+        e.preventDefault();
+        if (this.target.document.activeElement === link) {
+          this.target.document.getElementById('game')?.focus({ preventScroll: true });
+        } else {
+          link.focus({ preventScroll: true });
+        }
+      } else {
+        e.preventDefault();
+      }
       return;
     }
+    // Let focused buttons / inputs handle their own keyboard activation.
+    if (this.isUiControl(e.target)) return;
     const actions = KEY_ACTIONS[code];
     if (actions) e.preventDefault();
     if (e.repeat) return;

@@ -1,4 +1,6 @@
 import { formatScore, hideElement, showElement } from './dom';
+import { POWER_UPS } from '../content/powerUps';
+import type { PowerUpStatus } from '../systems/PowerUpSystem';
 
 export interface HudLevelInfo {
   eraLabel: string;
@@ -13,6 +15,13 @@ export interface HudState {
   fragments: number;
   /** Progress through the current level, 0..1. */
   progress: number;
+  powerUps: PowerUpStatus[];
+  vacancy: {
+    requiredMatched: number;
+    requiredTotal: number;
+    niceMatched: number;
+    niceTotal: number;
+  };
 }
 
 export type ToastKind = 'milestone' | 'fragment' | 'bonus' | 'penalty' | 'tech';
@@ -22,6 +31,7 @@ export interface ToastInput {
   title: string;
   text?: string;
   points?: number;
+  link?: { label: string; url: string };
 }
 
 const TOAST_DURATION_MS: Record<ToastKind, number> = {
@@ -44,10 +54,14 @@ export class HUD {
   private readonly fillEl: HTMLElement;
   private readonly ticksEl: HTMLElement;
   private readonly toastsEl: HTMLElement;
+  private readonly powerUpsEl: HTMLElement;
+  private readonly vacancyEl: HTMLElement;
 
   private lastScore = -1;
   private lastFragments = -1;
   private lastProgress = -1;
+  private lastPowerUps = '';
+  private lastVacancy = '';
 
   constructor(root: HTMLElement) {
     this.el = document.createElement('div');
@@ -69,6 +83,8 @@ export class HUD {
           <div class="hud-stat"><span class="stat-label">FRAGMENTS</span><span class="stat-value hud-frags">0</span></div>
         </div>
       </div>
+      <div class="hud-vacancy" aria-live="polite"></div>
+      <div class="hud-powerups" aria-live="polite"></div>
       <div class="toasts" aria-live="polite"></div>`;
     root.appendChild(this.el);
 
@@ -79,6 +95,8 @@ export class HUD {
     this.fillEl = this.el.querySelector('.progress-fill')!;
     this.ticksEl = this.el.querySelector('.progress-ticks')!;
     this.toastsEl = this.el.querySelector('.toasts')!;
+    this.powerUpsEl = this.el.querySelector('.hud-powerups')!;
+    this.vacancyEl = this.el.querySelector('.hud-vacancy')!;
   }
 
   show(): void {
@@ -102,6 +120,9 @@ export class HUD {
     this.lastScore = -1;
     this.lastFragments = -1;
     this.lastProgress = -1;
+    this.lastPowerUps = '';
+    this.lastVacancy = '';
+    this.renderPowerUps([]);
     this.fillEl.style.width = '0%';
   }
 
@@ -121,6 +142,20 @@ export class HUD {
     if (Math.abs(progress - this.lastProgress) > 0.0005) {
       this.lastProgress = progress;
       this.fillEl.style.width = `${(progress * 100).toFixed(2)}%`;
+    }
+    const powerUpKey = state.powerUps
+      .map((powerUp) => `${powerUp.type}:${Math.ceil(powerUp.remainingSeconds ?? 0)}:${powerUp.charges ?? 0}`)
+      .join('|');
+    if (powerUpKey !== this.lastPowerUps) {
+      this.lastPowerUps = powerUpKey;
+      this.renderPowerUps(state.powerUps);
+    }
+    const vacancyKey = `${state.vacancy.requiredMatched}/${state.vacancy.requiredTotal}:${state.vacancy.niceMatched}/${state.vacancy.niceTotal}`;
+    if (vacancyKey !== this.lastVacancy) {
+      this.lastVacancy = vacancyKey;
+      this.vacancyEl.textContent =
+        `VACANCY · Required ${state.vacancy.requiredMatched}/${state.vacancy.requiredTotal}` +
+        ` · Nice-to-have ${state.vacancy.niceMatched}/${state.vacancy.niceTotal}`;
     }
   }
 
@@ -148,6 +183,22 @@ export class HUD {
       body.textContent = t.text;
       div.appendChild(body);
     }
+    if (t.link) {
+      try {
+        const url = new URL(t.link.url);
+        if (url.protocol === 'https:') {
+          const link = document.createElement('a');
+          link.className = 'toast-link';
+          link.href = url.href;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = t.link.label;
+          div.appendChild(link);
+        }
+      } catch {
+        // Ignore invalid content URLs; the pickup toast remains useful.
+      }
+    }
 
     this.toastsEl.appendChild(div);
     while (this.toastsEl.children.length > MAX_TOASTS) {
@@ -162,5 +213,20 @@ export class HUD {
 
   clearToasts(): void {
     this.toastsEl.innerHTML = '';
+  }
+
+  private renderPowerUps(status: PowerUpStatus[]): void {
+    this.powerUpsEl.replaceChildren(
+      ...status.map((powerUp) => {
+        const badge = document.createElement('span');
+        badge.className = `powerup-badge powerup-${powerUp.type}`;
+        const amount =
+          powerUp.remainingSeconds !== undefined
+            ? `${Math.ceil(powerUp.remainingSeconds)}s`
+            : `×${powerUp.charges ?? 0}`;
+        badge.textContent = `${POWER_UPS[powerUp.type].name} ${amount}`;
+        return badge;
+      }),
+    );
   }
 }

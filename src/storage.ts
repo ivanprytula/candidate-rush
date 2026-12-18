@@ -1,22 +1,33 @@
 /**
- * localStorage persistence: last career, preferred collectibles per career
- * and high scores per career. All storage failures are swallowed so the game
- * still works in private mode or when storage is unavailable.
+ * localStorage persistence: career preferences, scores and discovered
+ * knowledge. All storage failures are swallowed so the game remains playable.
  */
 export interface SaveData {
   version: number;
   lastCareerId: string | null;
   preferredByCareer: Record<string, string[]>;
   highScores: Record<string, number>;
+  discoveredTechnologies: string[];
+  discoveredFragments: string[];
+  unlockedCombinations: string[];
 }
 
-export const SAVE_KEY = 'career-survival.save.v1';
-const SAVE_VERSION = 1;
+export const SAVE_KEY = 'career-survival.save.v2';
+export const LEGACY_SAVE_KEY = 'career-survival.save.v1';
+const SAVE_VERSION = 2;
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
 function defaultSave(): SaveData {
-  return { version: SAVE_VERSION, lastCareerId: null, preferredByCareer: {}, highScores: {} };
+  return {
+    version: SAVE_VERSION,
+    lastCareerId: null,
+    preferredByCareer: {},
+    highScores: {},
+    discoveredTechnologies: [],
+    discoveredFragments: [],
+    unlockedCombinations: [],
+  };
 }
 
 function sanitize(raw: unknown): SaveData {
@@ -41,6 +52,12 @@ function sanitize(raw: unknown): SaveData {
       }
     }
   }
+  for (const key of ['discoveredTechnologies', 'discoveredFragments', 'unlockedCombinations'] as const) {
+    const value = obj[key];
+    if (Array.isArray(value)) {
+      out[key] = [...new Set(value.filter((item): item is string => typeof item === 'string'))];
+    }
+  }
   return out;
 }
 
@@ -57,17 +74,21 @@ export class Store {
   private data: SaveData;
 
   constructor(private readonly storage: StorageLike | null = getDefaultStorage()) {
-    this.data = this.read();
+    const { data, migrated } = this.read();
+    this.data = data;
+    if (migrated) this.persist();
   }
 
-  private read(): SaveData {
-    if (!this.storage) return defaultSave();
+  private read(): { data: SaveData; migrated: boolean } {
+    if (!this.storage) return { data: defaultSave(), migrated: false };
     try {
       const raw = this.storage.getItem(SAVE_KEY);
-      if (!raw) return defaultSave();
-      return sanitize(JSON.parse(raw));
+      if (raw) return { data: sanitize(JSON.parse(raw)), migrated: false };
+      const legacy = this.storage.getItem(LEGACY_SAVE_KEY);
+      if (!legacy) return { data: defaultSave(), migrated: false };
+      return { data: sanitize(JSON.parse(legacy)), migrated: true };
     } catch {
-      return defaultSave();
+      return { data: defaultSave(), migrated: false };
     }
   }
 
@@ -92,6 +113,18 @@ export class Store {
     return this.data.highScores;
   }
 
+  get discoveredTechnologies(): string[] {
+    return [...this.data.discoveredTechnologies];
+  }
+
+  get discoveredFragments(): string[] {
+    return [...this.data.discoveredFragments];
+  }
+
+  get unlockedCombinations(): string[] {
+    return [...this.data.unlockedCombinations];
+  }
+
   setLastCareer(careerId: string): void {
     this.data.lastCareerId = careerId;
     this.persist();
@@ -99,6 +132,21 @@ export class Store {
 
   setPreferences(careerId: string, ids: string[]): void {
     this.data.preferredByCareer[careerId] = [...ids];
+    this.persist();
+  }
+
+  recordDiscovery(
+    kind: 'technology' | 'fragment' | 'combination',
+    id: string,
+  ): void {
+    const key =
+      kind === 'technology'
+        ? 'discoveredTechnologies'
+        : kind === 'fragment'
+          ? 'discoveredFragments'
+          : 'unlockedCombinations';
+    if (this.data[key].includes(id)) return;
+    this.data[key].push(id);
     this.persist();
   }
 

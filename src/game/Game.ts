@@ -5,18 +5,25 @@ import { mulberry32, randomSeed } from '../content/rng';
 import type { Collectible } from '../entities/Collectible';
 import type { Milestone } from '../entities/Milestone';
 import type { Obstacle } from '../entities/Obstacle';
+import type { PowerUp } from '../entities/PowerUp';
 import { Player } from '../entities/Player';
 import { LEVELS, type LevelConfig } from '../levels';
 import { Renderer } from '../render/Renderer';
 import { createSpriteRegistry } from '../render/sprites';
 import { Store } from '../storage';
+import { FRAGMENTS } from '../content/knowledge';
+import { FRAGMENT_RELATIONSHIPS, possibleCombinationBonus } from '../content/knowledgeGraph';
+import { POWER_UPS } from '../content/powerUps';
+import { CombinationSystem } from '../systems/CombinationSystem';
 import { CollectibleSystem } from '../systems/CollectibleSystem';
 import { EventSystem, hasReachedEvent } from '../systems/EventSystem';
 import { KnowledgeSystem } from '../systems/KnowledgeSystem';
 import { MilestoneSystem } from '../systems/MilestoneSystem';
-import { evaluateOffer } from '../systems/OfferSystem';
+import { evaluateCareerOffer, type CareerEvaluation } from '../systems/OfferSystem';
+import { PowerUpSystem } from '../systems/PowerUpSystem';
 import { ScoringSystem } from '../systems/ScoringSystem';
 import { SpawnSystem } from '../systems/SpawnSystem';
+import { generateVacancy, vacancyMatchPercent, type Vacancy } from '../systems/VacancySystem';
 import { createUI, type ToastInput, type UIBundle } from '../ui';
 import { Camera } from './Camera';
 import { aabbOverlap, clamp } from './Collision';
@@ -25,6 +32,7 @@ import type { Input } from './Input';
 
 export type GameState =
   | 'MENU'
+  | 'VACANCY_BRIEFING'
   | 'PLAYING'
   | 'DIALOG'
   | 'PAUSED'
@@ -55,6 +63,8 @@ export class Game {
   private readonly collectibleSystem = new CollectibleSystem();
   private readonly milestoneSystem = new MilestoneSystem();
   private readonly knowledge = new KnowledgeSystem();
+  private readonly combinations = new CombinationSystem();
+  private readonly powerUpSystem = new PowerUpSystem();
   private readonly camera = new Camera();
   private readonly player = new Player(CONFIG.player.screenX);
 
@@ -65,6 +75,14 @@ export class Game {
   private obstacles: Obstacle[] = [];
   private collectibles: Collectible[] = [];
   private milestones: Milestone[] = [];
+  private powerUps: PowerUp[] = [];
+  private spawnPlans: ReturnType<SpawnSystem['generate']>[] = [];
+  private vacancy: Vacancy | null = null;
+  private readonly collectedSkills = new Set<string>();
+  private readonly collectedFragments = new Set<string>();
+  private readonly possibleFragments = new Set<string>();
+  private milestonesReached = 0;
+  private milestonesTotal = 0;
   private maxScoreTotal = 0;
   private runSeed = 0;
   private elapsed = 0;
@@ -87,6 +105,7 @@ export class Game {
       onResume: () => this.resume(),
       onRestart: () => this.restartRun(),
       onHome: () => this.returnHome(),
+      onContinueBriefing: () => this.continueBriefing(),
       onReplay: () => this.replay(),
       onChangeCareer: () => this.changeCareer(),
       onContinueTransition: () => this.advanceLevel(),
@@ -136,6 +155,7 @@ export class Game {
     this.setState('MENU');
     this.ui.dialog.hide();
     this.ui.transition.hide();
+    this.ui.vacancyBriefing.hide();
     this.ui.pause.hide();
     this.ui.gameOver.hide();
     this.ui.hud.hide();
@@ -155,15 +175,45 @@ export class Game {
 
     this.runSeed = randomSeed();
     this.scoring.reset();
-    this.maxScoreTotal = 0;
+    this.combinations.reset();
+    this.powerUpSystem.reset();
+    this.collectedSkills.clear();
+    this.collectedFragments.clear();
+    this.possibleFragments.clear();
+    this.milestonesReached = 0;
     this.levelIndex = 0;
+    this.vacancy = generateVacancy(
+      getCareer(profile.careerId),
+      mulberry32((this.runSeed ^ 0x51f15e) >>> 0),
+    );
+    this.spawnPlans = LEVELS.map((level, index) => {
+      const seed = (this.runSeed + index * 7919) >>> 0;
+      const options = index === 0 ? { guaranteedCollectibleIds: this.vacancy!.requiredSkills } : {};
+      return new SpawnSystem(mulberry32(seed)).generate(level, this.profile!, options);
+    });
+    this.milestonesTotal = this.spawnPlans.reduce((total, spawn) => total + spawn.milestones.length, 0);
+    for (const spawn of this.spawnPlans) {
+      for (const collectible of spawn.collectibles) {
+        for (const fragmentId of collectible.def.fragments) this.possibleFragments.add(fragmentId);
+      }
+    }
+    this.maxScoreTotal =
+      this.spawnPlans.reduce((total, spawn) => total + spawn.maxScore, 0) +
+      possibleCombinationBonus(this.possibleFragments);
 
     this.ui.mainMenu.hide();
     this.ui.gameOver.hide();
     this.ui.pause.hide();
+    this.ui.hud.hide();
     this.ui.dialog.hide();
     this.ui.transition.hide();
+    this.ui.vacancyBriefing.show(this.vacancy);
+    this.setState('VACANCY_BRIEFING');
+  }
 
+  private continueBriefing(): void {
+    if (this.state !== 'VACANCY_BRIEFING') return;
+    this.ui.vacancyBriefing.hide();
     this.startLevel();
   }
 
@@ -174,12 +224,11 @@ export class Game {
     this.player.reset(CONFIG.player.screenX);
     this.knowledge.reset();
 
-    const seed = (this.runSeed + this.levelIndex * 7919) >>> 0;
-    const spawn = new SpawnSystem(mulberry32(seed)).generate(level, this.profile!);
+    const spawn = this.spawnPlans[this.levelIndex];
     this.obstacles = spawn.obstacles;
     this.collectibles = spawn.collectibles;
     this.milestones = spawn.milestones;
-    this.maxScoreTotal += spawn.maxScore;
+    this.powerUps = spawn.powerUps;
 
     this.ui.hud.setLevel({
       eraLabel: level.eraLabel,
@@ -229,6 +278,9 @@ export class Game {
     switch (this.state) {
       case 'PLAYING':
         this.pause();
+        break;
+      case 'VACANCY_BRIEFING':
+        this.showMenu();
         break;
       case 'PAUSED':
         this.resume();
@@ -287,12 +339,26 @@ export class Game {
     this.ui.hud.hide();
     this.ui.dialog.hide();
     this.ui.transition.hide();
+    this.ui.vacancyBriefing.hide();
 
     const career = getCareer(this.profile.careerId);
-    const offer = evaluateOffer(this.scoring.total, this.maxScoreTotal);
+    const evaluation: CareerEvaluation = {
+      skillMatch: vacancyMatchPercent(this.vacancy!, this.collectedSkills),
+      knowledge:
+        this.possibleFragments.size > 0
+          ? Math.round((this.collectedFragments.size / this.possibleFragments.size) * 100)
+          : 0,
+      careerProgression:
+        this.milestonesTotal > 0
+          ? Math.round((this.milestonesReached / this.milestonesTotal) * 100)
+          : 100,
+    };
+    const offer = evaluateCareerOffer(evaluation, mulberry32((this.runSeed ^ 0xa53c9e) >>> 0));
     const { best, isNewHigh } = this.store.submitScore(career.id, this.scoring.total);
     this.ui.gameOver.show({
       careerName: career.name,
+      vacancyTitle: this.vacancy!.title,
+      evaluation,
       score: this.scoring.total,
       maxScore: this.maxScoreTotal,
       breakdown: this.scoring.snapshot(),
@@ -308,6 +374,9 @@ export class Game {
     this.elapsed += dt;
     switch (this.state) {
       case 'MENU':
+        break;
+      case 'VACANCY_BRIEFING':
+        this.updateVacancyBriefing();
         break;
       case 'PLAYING':
         this.updatePlaying(dt);
@@ -330,6 +399,8 @@ export class Game {
 
   private updatePlaying(dt: number): void {
     const input = this.input;
+    this.powerUpSystem.update(dt);
+    const levelProgress = clamp(this.player.x / this.level.length, 0, 1);
 
     this.player.update(
       dt,
@@ -340,13 +411,24 @@ export class Game {
         leftHeld: input.isDown('left'),
         rightHeld: input.isDown('right'),
       },
-      this.level.speed,
+      this.level.speed *
+        (1 + levelProgress * 0.1) *
+        this.powerUpSystem.speedMultiplier,
     );
     this.camera.follow(this.player.x, CONFIG.player.screenX);
     const playerBox = this.player.hitbox;
 
+    for (const type of this.powerUpSystem.collect(this.powerUps, playerBox)) {
+      this.emitToast({
+        kind: 'bonus',
+        title: `${POWER_UPS[type].name} activated`,
+        text: POWER_UPS[type].description,
+      });
+    }
+
     // Milestones: toast + points.
     for (const milestone of this.milestoneSystem.update(this.milestones, this.player.x)) {
+      this.milestonesReached += 1;
       this.scoring.add('milestone');
       this.emitToast({
         kind: 'milestone',
@@ -360,6 +442,14 @@ export class Game {
       if (obstacle.def.kind !== 'event' || obstacle.triggered) continue;
       if (hasReachedEvent(this.player.x + this.player.width * 0.5, obstacle.x)) {
         obstacle.triggered = true;
+        if (this.powerUpSystem.consumeReferral()) {
+          this.emitToast({
+            kind: 'bonus',
+            title: 'Referral used',
+            text: 'A contact got you past this obstacle. Networking works, apparently.',
+          });
+          continue;
+        }
         const outcome = this.eventSystem.trigger(obstacle.def);
         this.setState('DIALOG');
         this.ui.dialog.show(
@@ -381,12 +471,30 @@ export class Game {
 
     // Knowledge fragments.
     for (const pickup of this.knowledge.update(playerBox, this.scoring, this.camera.x)) {
+      this.collectedFragments.add(pickup.fragment.id);
+      this.store.recordDiscovery('fragment', pickup.fragment.id);
+      const related = (FRAGMENT_RELATIONSHIPS[pickup.fragment.id] ?? [])
+        .map((id) => FRAGMENTS[id]?.name)
+        .filter((name): name is string => Boolean(name));
+      const relatedText = related.length > 0 ? `Related: ${related.join(', ')}.` : '';
       this.emitToast({
         kind: 'fragment',
         title: pickup.fragment.name,
-        text: pickup.fragment.explanation,
+        text: [pickup.fragment.explanation, relatedText].filter(Boolean).join(' '),
         points: CONFIG.scoring.fragment,
+        ...(pickup.fragment.readingUrl
+          ? { link: { label: 'Further reading', url: pickup.fragment.readingUrl } }
+          : {}),
       });
+      for (const combo of this.combinations.addFragment(pickup.fragment.id, this.scoring)) {
+        this.store.recordDiscovery('combination', combo.combination.id);
+        this.emitToast({
+          kind: 'bonus',
+          title: `${combo.combination.name} unlocked`,
+          text: combo.combination.description,
+          points: combo.points,
+        });
+      }
       if (pickup.completedCollectible) {
         this.emitToast({
           kind: 'bonus',
@@ -405,9 +513,35 @@ export class Game {
         obstacle.consumed = true;
         continue;
       }
+      if (this.powerUpSystem.hasReferral && rect.x < playerBox.x + playerBox.w) {
+        this.powerUpSystem.consumeReferral();
+        obstacle.consumed = true;
+        this.emitToast({
+          kind: 'bonus',
+          title: 'Referral used',
+          text: 'A contact got you past this obstacle. Networking works, apparently.',
+        });
+        continue;
+      }
       if (!aabbOverlap(rect, playerBox)) continue;
       obstacle.consumed = true;
       if (this.player.iframes > 0) continue;
+      if (this.powerUpSystem.consumeReferral()) {
+        this.emitToast({
+          kind: 'bonus',
+          title: 'Referral used',
+          text: 'A contact got you past this obstacle. Networking works, apparently.',
+        });
+        continue;
+      }
+      if (this.powerUpSystem.consumeSeniority()) {
+        this.emitToast({
+          kind: 'bonus',
+          title: 'Seniority absorbed the hit',
+          text: 'The collision was handled by someone more junior.',
+        });
+        continue;
+      }
       const applied = this.scoring.addPenalty(CONFIG.stumble.penalty);
       this.player.startIFrames(CONFIG.stumble.iframesMs / 1000);
       this.player.startSlowdown(CONFIG.stumble.slowDurationSeconds);
@@ -427,6 +561,8 @@ export class Game {
   private collectTechnology(c: Collectible): void {
     const career = getCareer(this.profile!.careerId);
     const required = career.required.includes(c.def.id);
+    this.collectedSkills.add(c.def.id);
+    this.store.recordDiscovery('technology', c.def.id);
     this.scoring.add(required ? 'requiredTech' : 'optionalTech');
     this.emitToast({
       kind: 'tech',
@@ -446,6 +582,13 @@ export class Game {
   private updateDialog(): void {
     const dismissed = this.input.consumePress('confirm') || this.input.consumePress('jump');
     if (dismissed) this.ui.dialog.dismiss();
+  }
+
+  private updateVacancyBriefing(): void {
+    const continued =
+      this.input.consumePress('confirm') ||
+      this.input.consumePress('jump');
+    if (continued) this.continueBriefing();
   }
 
   private updatePaused(): void {
@@ -473,6 +616,9 @@ export class Game {
     switch (this.state) {
       case 'MENU':
         this.renderAttract();
+        break;
+      case 'VACANCY_BRIEFING':
+        this.renderBackdropOnly(LEVELS[0].palette, this.elapsed * 12);
         break;
       case 'PLAYING':
       case 'DIALOG':
@@ -553,6 +699,12 @@ export class Game {
         r.drawFragment(f.x, f.y, f.size, time);
       }
 
+      for (const powerUp of this.powerUps) {
+        if (powerUp.collected) continue;
+        if (powerUp.x + powerUp.size < cameraX - 40 || powerUp.x > viewRight) continue;
+        r.drawPowerUp(powerUp.type, powerUp.x, powerUp.y, powerUp.size, time);
+      }
+
       const p = this.player;
       const flash = p.iframes > 0 && Math.floor((time * 1000) / 70) % 2 === 0;
       r.drawPlayer(
@@ -574,6 +726,13 @@ export class Game {
       score: this.scoring.total,
       fragments: this.scoring.count('fragment'),
       progress: clamp(this.player.x / this.level.length, 0, 1),
+      powerUps: this.powerUpSystem.status,
+      vacancy: {
+        requiredMatched: this.vacancy!.requiredSkills.filter((id) => this.collectedSkills.has(id)).length,
+        requiredTotal: this.vacancy!.requiredSkills.length,
+        niceMatched: this.vacancy!.niceToHaveSkills.filter((id) => this.collectedSkills.has(id)).length,
+        niceTotal: this.vacancy!.niceToHaveSkills.length,
+      },
     });
   }
 }

@@ -72,9 +72,9 @@ export class MainMenu {
           <div class="career-detail" id="career-detail"></div>
         </div>
         <footer class="menu-foot">
-          <span><kbd>SPACE</kbd> / <kbd>&uarr;</kbd> jump</span>
+          <span><kbd>SPACE</kbd> / <kbd>&uarr;</kbd> double jump</span>
           <span><kbd>&larr;</kbd> <kbd>&rarr;</kbd> / <kbd>A</kbd> <kbd>D</kbd> move</span>
-          <span><kbd>&darr;</kbd> duck</span>
+          <span><kbd>&darr;</kbd> slide</span>
           <span><kbd>ESC</kbd> pause</span>
           <span class="foot-note">Collect tech, grab its knowledge fragments, survive the process.</span>
         </footer>
@@ -133,7 +133,7 @@ export class MainMenu {
     const optionalBlock =
       career.optional.length > 0
         ? `<div class="chips">${optChips}</div>
-           <p class="detail-hint">Preferred collectibles spawn more often (~70%). Others still show up occasionally.</p>`
+           <p class="detail-hint">Prioritized skills appear more often (~70%). Other skills still show up occasionally.</p>`
         : `<p class="detail-hint">Every technology is required. Good luck.</p>`;
 
     const best = this.save.highScores[career.id] ?? 0;
@@ -148,7 +148,7 @@ export class MainMenu {
         <div class="chips">${reqChips}</div>
       </div>
       <div class="detail-group">
-        <div class="group-label">Optional collectibles <span>+5 each &middot; click to toggle preference</span></div>
+        <div class="group-label">Skill preferences <span>+5 each &middot; click to toggle priority</span></div>
         ${optionalBlock}
       </div>
       <div class="detail-actions">

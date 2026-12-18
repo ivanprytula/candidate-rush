@@ -19,6 +19,9 @@ export const level2026: LevelConfig = {
     'layoffs',
     'hiring-freeze',
     'ghosting',
+    'calendar-wall',
+    'portfolio-stack',
+    'recruiter-screen',
   ],
   milestones: MILESTONES_2026,
 };

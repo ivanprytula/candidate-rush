@@ -1,5 +1,5 @@
 import { formatScore, hideElement, isShown, showElement } from './dom';
-import type { OfferResult } from '../systems/OfferSystem';
+import type { CareerEvaluation, OfferResult } from '../systems/OfferSystem';
 import {
   SCORE_CATEGORIES,
   SCORE_LABELS,
@@ -14,6 +14,8 @@ export interface GameOverData {
   offer: OfferResult;
   best: number;
   isNewHigh: boolean;
+  vacancyTitle: string;
+  evaluation: CareerEvaluation;
 }
 
 export interface GameOverCallbacks {
@@ -105,6 +107,20 @@ export class GameOver {
     const bestHtml = data.isNewHigh
       ? `<span class="new-high">NEW BEST</span>`
       : '';
+    const evaluationRows = [
+      ['Skill match', data.evaluation.skillMatch],
+      ['Knowledge', data.evaluation.knowledge],
+      ['Career progression', data.evaluation.careerProgression],
+    ]
+      .map(
+        ([label, value]) => `
+          <div class="evaluation-row">
+            <span>${label}</span>
+            <b>${value}%</b>
+            <div class="evaluation-track"><i style="width:${value}%"></i></div>
+          </div>`,
+      )
+      .join('');
 
     this.cardEl.innerHTML = `
       <div class="result-banner ${bannerClass}">
@@ -113,6 +129,10 @@ export class GameOver {
         <p class="result-sub">${esc(sub)}</p>
       </div>
       <div class="result-body">
+        <div class="evaluation">
+          <div class="group-label">Match for ${esc(data.vacancyTitle)}</div>
+          ${evaluationRows}
+        </div>
         <div class="breakdown">
           <div class="group-label">Score breakdown</div>
           ${breakdownHtml}

@@ -51,6 +51,15 @@ describe('ScoringSystem', () => {
     expect(scoring.count('requiredTech')).toBe(0);
     expect(scoring.snapshot().penalties).toBe(0);
   });
+
+  it('records data-driven combination bonus values in the score breakdown', () => {
+    const scoring = new ScoringSystem();
+    scoring.add('combinationBonus', 23);
+    expect(scoring.total).toBe(23);
+    expect(scoring.snapshot().points.combinationBonus).toBe(23);
+    scoring.reset();
+    expect(scoring.snapshot().points.combinationBonus).toBe(0);
+  });
 });
 
 describe('collectibleMaxPoints', () => {

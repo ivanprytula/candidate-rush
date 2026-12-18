@@ -11,20 +11,30 @@ export type Category =
   | 'cloud'
   | 'tool'
   | 'concept'
-  | 'skill';
+  | 'skill'
+  | 'architecture'
+  | 'infrastructure'
+  | 'ai';
 
 export interface CollectibleDef {
   id: string;
   name: string;
   category: Category;
   rarity: Rarity;
+  /** Short factual summary shown in career briefs and knowledge views. */
+  description: string;
+  /** Other technologies this item commonly works with. */
+  relatedIds: string[];
   /** Career ids this item is thematically associated with (descriptive metadata). */
   careers: string[];
   /** Fragment ids spawned when this item is collected. */
   fragments: string[];
 }
 
-export const COLLECTIBLES: CollectibleDef[] = [
+type CollectibleSeed = Omit<CollectibleDef, 'description' | 'relatedIds'> &
+  Partial<Pick<CollectibleDef, 'description' | 'relatedIds'>>;
+
+const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
   {
     id: 'python',
     name: 'Python',
@@ -201,7 +211,118 @@ export const COLLECTIBLES: CollectibleDef[] = [
     careers: ['fullstack', 'ai-product', 'backend'],
     fragments: ['rest', 'idempotency', 'rate-limiting'],
   },
+  {
+    id: 'mongodb',
+    name: 'MongoDB',
+    category: 'database',
+    rarity: 'rare',
+    description: 'A document database that stores flexible, JSON-like records.',
+    relatedIds: ['nodejs', 'python', 'microservices'],
+    careers: ['backend', 'fullstack'],
+    fragments: ['documents', 'aggregation-pipeline', 'replica-sets'],
+  },
+  {
+    id: 'git',
+    name: 'Git',
+    category: 'tool',
+    rarity: 'common',
+    description: 'Distributed version control for tracking and collaborating on code.',
+    relatedIds: ['linux', 'docker'],
+    careers: ['backend', 'frontend', 'ai', 'ai-product', 'platform', 'fullstack'],
+    fragments: ['commits', 'branches', 'merge-conflicts'],
+  },
+  {
+    id: 'linux',
+    name: 'Linux',
+    category: 'infrastructure',
+    rarity: 'common',
+    description: 'A family of operating systems widely used on servers and developer machines.',
+    relatedIds: ['docker', 'aws', 'kubernetes'],
+    careers: ['backend', 'platform'],
+    fragments: ['processes', 'permissions', 'shell'],
+  },
+  {
+    id: 'microservices',
+    name: 'Microservices',
+    category: 'architecture',
+    rarity: 'rare',
+    description: 'An architecture that splits a system into independently deployable services.',
+    relatedIds: ['apis', 'docker', 'kubernetes'],
+    careers: ['backend', 'platform', 'fullstack'],
+    fragments: ['service-boundaries', 'service-discovery', 'distributed-failures'],
+  },
+  {
+    id: 'oauth2',
+    name: 'OAuth 2.0',
+    category: 'concept',
+    rarity: 'rare',
+    description: 'A framework for delegated authorization between applications.',
+    relatedIds: ['apis', 'aws'],
+    careers: ['backend', 'frontend', 'fullstack', 'ai-product'],
+    fragments: ['access-tokens', 'authorization-code', 'scopes'],
+  },
+  {
+    id: 'agents',
+    name: 'AI Agents',
+    category: 'ai',
+    rarity: 'special',
+    description: 'Systems that use models and tools to pursue a goal over multiple steps.',
+    relatedIds: ['llm', 'mcp', 'rag'],
+    careers: ['ai', 'ai-product'],
+    fragments: ['tool-calling', 'agent-loops', 'guardrails'],
+  },
+  {
+    id: 'event-driven',
+    name: 'Event-Driven Systems',
+    category: 'architecture',
+    rarity: 'rare',
+    description: 'Systems that communicate by publishing and reacting to events.',
+    relatedIds: ['microservices', 'redis', 'apis'],
+    careers: ['backend', 'platform', 'ai-product'],
+    fragments: ['event-producers', 'event-consumers', 'delivery-semantics'],
+  },
 ];
+
+const CATEGORY_LABELS: Record<Category, string> = {
+  language: 'programming language',
+  framework: 'framework or runtime',
+  database: 'data platform',
+  cloud: 'cloud platform',
+  tool: 'engineering tool',
+  concept: 'engineering concept',
+  skill: 'professional skill',
+  architecture: 'architecture topic',
+  infrastructure: 'infrastructure technology',
+  ai: 'AI engineering technology',
+};
+
+const CAREER_LABELS: Record<string, string> = {
+  backend: 'backend',
+  frontend: 'frontend',
+  ai: 'AI engineering',
+  'ai-product': 'AI product',
+  platform: 'platform',
+  fullstack: 'full-stack',
+  unicorn: 'all engineering',
+};
+
+export const COLLECTIBLES: CollectibleDef[] = COLLECTIBLE_SEEDS.map((item) => ({
+  ...item,
+  description:
+    item.description ??
+    `A ${CATEGORY_LABELS[item.category]} used in ${item.careers
+      .map((careerId) => CAREER_LABELS[careerId] ?? careerId)
+      .join(', ')} work.`,
+  relatedIds:
+    item.relatedIds ??
+    COLLECTIBLE_SEEDS.filter(
+      (other) =>
+        other.id !== item.id &&
+        other.careers.some((careerId) => item.careers.includes(careerId)),
+    )
+      .slice(0, 3)
+      .map((other) => other.id),
+}));
 
 export const COLLECTIBLE_BY_ID: Record<string, CollectibleDef> = Object.fromEntries(
   COLLECTIBLES.map((c) => [c.id, c]),

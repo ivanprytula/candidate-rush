@@ -46,5 +46,5 @@ export const MILESTONES_2026: MilestoneDef[] = [
   { x: 9160, label: 'Interview with top management' },
   { x: 9700, label: 'Interview with founder' },
   { x: 10240, label: 'Wait for feedback' },
-  { x: 10780, label: 'Receive rejection' },
+  { x: 10780, label: 'Receive final decision' },
 ];

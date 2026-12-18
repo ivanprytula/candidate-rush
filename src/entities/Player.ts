@@ -22,6 +22,7 @@ export class Player {
   x: number;
   y: number;
   vy = 0;
+  jumpCount = 0;
   grounded = true;
   ducking = false;
   /** Remaining invulnerability after a stumble, in seconds. */
@@ -39,6 +40,7 @@ export class Player {
     this.height = CONFIG.player.height;
     this.y = CONFIG.groundY - this.height;
     this.vy = 0;
+    this.jumpCount = 0;
     this.grounded = true;
     this.ducking = false;
     this.iframes = 0;
@@ -66,10 +68,11 @@ export class Player {
 
     if (this.iframes > 0) this.iframes = Math.max(0, this.iframes - dt);
 
-    // Jump (also cancels a duck)
-    if (input.jumpPressed && this.grounded) {
+    // Double jump; a fresh press in the air resets vertical velocity.
+    if (input.jumpPressed && (this.grounded || this.jumpCount < p.maxJumps)) {
       this.setDuck(false);
-      this.vy = p.jumpVelocity;
+      this.vy = this.grounded ? p.jumpVelocity : p.doubleJumpVelocity;
+      this.jumpCount += 1;
       this.grounded = false;
     }
 
@@ -80,7 +83,10 @@ export class Player {
       this.y = state.y;
       this.vy = state.vy;
       this.grounded = state.grounded;
-      if (this.grounded) this.setDuck(false);
+      if (this.grounded) {
+        this.jumpCount = 0;
+        this.setDuck(false);
+      }
     } else {
       this.setDuck(input.duckHeld);
       this.y = CONFIG.groundY - this.height;

@@ -18,6 +18,8 @@ export const level2010: LevelConfig = {
     'layoffs',
     'hiring-freeze',
     'ghosting',
+    'calendar-wall',
+    'recruiter-screen',
   ],
   milestones: MILESTONES_2010,
 };

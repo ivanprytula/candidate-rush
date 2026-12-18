@@ -1,6 +1,7 @@
 import { CONFIG } from '../config';
 import type { CollectibleDef } from '../content/collectibles';
 import type { ObstacleDef } from '../content/obstacles';
+import { POWER_UPS, type PowerUpType } from '../content/powerUps';
 import { getPalette, TECH_COLORS } from './Palette';
 import { drawPillText, roundedRectPath, type SpriteRegistry } from './Sprite';
 
@@ -244,6 +245,29 @@ export class Renderer {
     }
   }
 
+  drawPowerUp(type: PowerUpType, x: number, y: number, size: number, time: number): void {
+    const ctx = this.ctx;
+    const def = POWER_UPS[type];
+    const bob = Math.sin(time * 4 + x * 0.02) * 3;
+    ctx.save();
+    ctx.shadowColor = def.color;
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = '#0b1020';
+    ctx.beginPath();
+    ctx.arc(x + size / 2, y + size / 2 + bob, size / 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = def.color;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = def.color;
+    ctx.font = 'bold 13px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(type === 'coffee' ? 'C' : type === 'seniority' ? 'S' : 'R', x + size / 2, y + size / 2 + bob);
+    ctx.restore();
+  }
+
   drawObstacle(def: ObstacleDef, x: number, y: number, w: number, h: number, time: number): void {
     const ctx = this.ctx;
     const drawn = this.sprites.draw(def.id, ctx, x, y, w, h, time);
@@ -325,10 +349,10 @@ export class Renderer {
     if (p.ducking) {
       // Crouched pose
       ctx.fillStyle = DARK;
-      roundedRectPath(ctx, x + 1, y + 8, 34, 22, 6);
+      roundedRectPath(ctx, x + 1, y + 8, 34, Math.max(12, p.h - 10), 6);
       ctx.fill();
       ctx.fillStyle = SHIRT;
-      roundedRectPath(ctx, x + 3, y + 10, 30, 18, 4);
+      roundedRectPath(ctx, x + 3, y + 10, 30, Math.max(10, p.h - 14), 4);
       ctx.fill();
       ctx.fillStyle = TIE;
       ctx.fillRect(x + 15, y + 15, 4, 11);

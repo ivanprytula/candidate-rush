@@ -34,6 +34,34 @@ describe('SpawnSystem', () => {
     expect(sig(a)).not.toBe(sig(b));
   });
 
+  it('guarantees vacancy-required skills in the opening level', () => {
+    const profile = fullProfile('backend');
+    const required = ['python', 'postgresql', 'redis'];
+    for (let seed = 1; seed <= 30; seed++) {
+      const result = new SpawnSystem(mulberry32(seed)).generate(LEVELS[0], profile, {
+        guaranteedCollectibleIds: required,
+      });
+      const spawned = new Set(result.collectibles.map((collectible) => collectible.def.id));
+      for (const id of required) expect(spawned.has(id), `${id}, seed ${seed}`).toBe(true);
+    }
+  });
+
+  it('places power-ups in safe, in-bounds locations', () => {
+    for (const [levelIndex, level] of LEVELS.entries()) {
+      const result = generate(levelIndex, fullProfile('backend'), 42);
+      expect(result.powerUps.length, level.id).toBeGreaterThan(0);
+      for (const powerUp of result.powerUps) {
+        expect(powerUp.x).toBeGreaterThanOrEqual(CONFIG.spawn.firstX);
+        expect(powerUp.x + powerUp.size).toBeLessThanOrEqual(level.length - CONFIG.spawn.endMargin + 1);
+        for (const milestone of level.milestones) {
+          expect(Math.abs(powerUp.x + powerUp.size / 2 - milestone.x)).toBeGreaterThan(
+            CONFIG.spawn.milestoneClearance + CONFIG.spawn.zoneNudge,
+          );
+        }
+      }
+    }
+  });
+
   it('places every entity inside the level bounds', () => {
     for (const [levelIndex, level] of LEVELS.entries()) {
       for (const seed of [1, 2, 3, 99, 12345]) {
@@ -46,7 +74,11 @@ describe('SpawnSystem', () => {
         for (const o of result.obstacles) {
           expect(o.x).toBeGreaterThanOrEqual(CONFIG.spawn.firstX - 1);
           expect(o.x).toBeLessThanOrEqual(endX + 1);
-          expect(o.y + o.def.height).toBe(CONFIG.groundY);
+          if (o.def.position === 'overhead') {
+            expect(o.y + o.def.height).toBeLessThan(CONFIG.groundY - CONFIG.player.duckHeight);
+          } else {
+            expect(o.y + o.def.height).toBe(CONFIG.groundY);
+          }
         }
       }
     }

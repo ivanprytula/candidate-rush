@@ -19,6 +19,8 @@ export interface ObstacleDef {
   kind: ObstacleKind;
   width: number;
   height: number;
+  /** Overhead hazards are avoided by sliding; all others sit on the ground. */
+  position?: 'ground' | 'overhead';
   description: string;
   /** Present only for event obstacles. */
   event?: ObstacleEventDef;
@@ -67,6 +69,23 @@ export const OBSTACLES: ObstacleDef[] = [
     description: 'Your position has been automated.',
   },
   {
+    id: 'portfolio-stack',
+    label: 'PORTFOLIO',
+    kind: 'physical',
+    width: 48,
+    height: 58,
+    description: 'A portfolio project that somehow needs enterprise-scale architecture.',
+  },
+  {
+    id: 'calendar-wall',
+    label: 'MEETING',
+    kind: 'physical',
+    width: 70,
+    height: 24,
+    position: 'overhead',
+    description: 'A wall of back-to-back meetings. Slide underneath and protect your focus time.',
+  },
+  {
     // Narrow barrier — jumped over like any other physical obstacle. Clearing
     // it avoids the freeze entirely.
     id: 'hiring-freeze',
@@ -100,6 +119,18 @@ export const OBSTACLES: ObstacleDef[] = [
     event: {
       text: 'The recruiter disappeared mid-sentence. Their inbox is now a void.',
       scorePenalty: 5,
+    },
+  },
+  {
+    id: 'recruiter-screen',
+    label: 'RECRUITER',
+    kind: 'event',
+    width: 88,
+    height: 46,
+    description: 'A recruiter screen with a surprise salary range.',
+    event: {
+      text: 'The recruiter asks for your salary expectations, then reveals the budget is half that.',
+      scorePenalty: 4,
     },
   },
 ];

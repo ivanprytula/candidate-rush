@@ -12,6 +12,8 @@ import { pickOne, pickWeighted } from '../content/rng';
 import { Collectible } from '../entities/Collectible';
 import { Milestone } from '../entities/Milestone';
 import { Obstacle } from '../entities/Obstacle';
+import { PowerUp } from '../entities/PowerUp';
+import { POWER_UP_TYPES } from '../content/powerUps';
 import type { LevelConfig } from '../levels/Level';
 import { collectibleMaxPoints } from './ScoringSystem';
 
@@ -25,6 +27,7 @@ export interface SpawnResult {
   obstacles: Obstacle[];
   collectibles: Collectible[];
   milestones: Milestone[];
+  powerUps: PowerUp[];
   /** Maximum points achievable from everything spawned in this level. */
   maxScore: number;
 }
@@ -33,6 +36,11 @@ interface Pools {
   preferred: CollectibleDef[];
   rest: CollectibleDef[];
   required: Set<string>;
+}
+
+export interface SpawnOptions {
+  /** Skills that must be placed in the generated level for vacancy fairness. */
+  guaranteedCollectibleIds?: readonly string[];
 }
 
 function buildPools(career: CareerDef, profile: CareerProfile): Pools {
@@ -65,7 +73,7 @@ export class SpawnSystem {
 
   constructor(private readonly rng: () => number) {}
 
-  generate(level: LevelConfig, profile: CareerProfile): SpawnResult {
+  generate(level: LevelConfig, profile: CareerProfile, options: SpawnOptions = {}): SpawnResult {
     const career = getCareer(profile.careerId);
     const pools = buildPools(career, profile);
     const sp = CONFIG.spawn;
@@ -74,6 +82,7 @@ export class SpawnSystem {
     const milestones = level.milestones.map((m) => new Milestone(m.x, m.label));
     const obstacles: Obstacle[] = [];
     const collectibles: Collectible[] = [];
+    const powerUps: PowerUp[] = [];
 
     let maxScore = milestones.length * CONFIG.scoring.milestone;
     let eventsUsed = 0;
@@ -81,6 +90,7 @@ export class SpawnSystem {
     let lastKind: 'obstacle' | 'collectible' | null = null;
     let cursor = sp.firstX;
     const endX = level.length - sp.endMargin;
+    const guaranteedIds = [...(options.guaranteedCollectibleIds ?? [])];
 
     const zones = level.milestones.map(
       (m) => [m.x - sp.milestoneClearance, m.x + sp.milestoneClearance] as const,
@@ -119,8 +129,12 @@ export class SpawnSystem {
         cursor +=
           level.speed * (sp.obstacleGapMinSeconds + this.rng() * sp.obstacleGapJitterSeconds);
       } else {
-        const def = this.pickCollectible(pools);
-        const lift = sp.collectibleMinLift + this.rng() * sp.collectibleLiftRange;
+        const guaranteedId = guaranteedIds.shift();
+        const def = this.pickCollectible(pools, guaranteedId);
+        const highLane = this.rng() < sp.highCollectibleChance;
+        const lift = highLane
+          ? sp.highCollectibleMinLift + this.rng() * sp.highCollectibleLiftRange
+          : sp.collectibleMinLift + this.rng() * sp.collectibleLiftRange;
         const size = sp.collectibleSize;
         collectibles.push(new Collectible(def, nextUid++, Math.round(cursor), gy - lift, size));
         maxScore += collectibleMaxPoints(def, pools.required.has(def.id));
@@ -137,7 +151,37 @@ export class SpawnSystem {
       lastKind = kind;
     }
 
-    return { obstacles, collectibles, milestones, maxScore };
+    // Power-ups use their own spaced lane so they don't disrupt collectible /
+    // obstacle rhythm. Candidates near milestones or other entities are skipped.
+    const occupied = [
+      ...obstacles.map((obstacle) => obstacle.x),
+      ...collectibles.map((collectible) => collectible.centerX),
+    ];
+    const safeCandidates: number[] = [];
+    for (let x = sp.firstX + 200; x <= endX - sp.powerUpSize / 2; x += 40) {
+      if (zones.some(([a, b]) => x > a - sp.zoneNudge && x < b + sp.zoneNudge)) continue;
+      if (occupied.some((otherX) => Math.abs(otherX - x) < 180)) continue;
+      safeCandidates.push(x);
+    }
+    const availableDistance = endX - sp.firstX;
+    const powerUpCount = Math.min(3, Math.max(1, Math.floor(availableDistance / sp.powerUpGap)));
+    for (let i = 0; i < powerUpCount && safeCandidates.length > 0; i++) {
+      const targetX = sp.firstX + sp.powerUpGap * (0.55 + i);
+      let candidateIndex = 0;
+      for (let index = 1; index < safeCandidates.length; index++) {
+        if (Math.abs(safeCandidates[index] - targetX) < Math.abs(safeCandidates[candidateIndex] - targetX)) {
+          candidateIndex = index;
+        }
+      }
+      const [candidateX] = safeCandidates.splice(candidateIndex, 1);
+      const type = POWER_UP_TYPES[Math.floor(this.rng() * POWER_UP_TYPES.length)];
+      powerUps.push(new PowerUp(type, Math.round(candidateX), gy - 108, sp.powerUpSize));
+      for (let index = safeCandidates.length - 1; index >= 0; index--) {
+        if (Math.abs(safeCandidates[index] - candidateX) < 360) safeCandidates.splice(index, 1);
+      }
+    }
+
+    return { obstacles, collectibles, milestones, powerUps, maxScore };
   }
 
   private pickObstacle(level: LevelConfig, eventsUsed: number): ObstacleDef {
@@ -163,7 +207,13 @@ export class SpawnSystem {
     return def;
   }
 
-  private pickCollectible(pools: Pools): CollectibleDef {
+  private pickCollectible(pools: Pools, guaranteedId?: string): CollectibleDef {
+    if (guaranteedId) {
+      const guaranteed = COLLECTIBLE_BY_ID[guaranteedId];
+      if (!guaranteed) throw new Error(`Unknown guaranteed collectible "${guaranteedId}"`);
+      this.lastCollectibleId = guaranteed.id;
+      return guaranteed;
+    }
     const preferPool =
       pools.rest.length === 0 ||
       pools.preferred.length === 0 ||

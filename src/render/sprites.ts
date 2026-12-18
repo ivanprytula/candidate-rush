@@ -49,6 +49,36 @@ const OBSTACLE_SPRITES: Record<string, ShapeSpriteDef> = {
     detail: 'windows',
     detailColor: '#5eead4',
   },
+  'portfolio-stack': {
+    shape: 'roundRect',
+    radius: 5,
+    fill: '#334155',
+    stroke: '#cbd5e1',
+    label: 'PORTFOLIO',
+    labelSize: 8,
+    detail: 'stripes',
+    detailColor: '#94a3b8',
+  },
+  'calendar-wall': {
+    shape: 'roundRect',
+    radius: 7,
+    fill: '#7c2d12',
+    stroke: '#fdba74',
+    label: 'MEETING',
+    labelSize: 10,
+    detail: 'stripes',
+    detailColor: '#fed7aa',
+  },
+  'recruiter-screen': {
+    shape: 'roundRect',
+    radius: 6,
+    fill: '#164e63',
+    stroke: '#67e8f9',
+    label: 'SCREEN',
+    labelSize: 10,
+    detail: 'windows',
+    detailColor: '#a5f3fc',
+  },
   layoffs: {
     shape: 'roundRect',
     radius: 6,
@@ -90,6 +120,9 @@ const CATEGORIES: Category[] = [
   'tool',
   'concept',
   'skill',
+  'architecture',
+  'infrastructure',
+  'ai',
 ];
 
 /**

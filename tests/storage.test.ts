@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SAVE_KEY, Store } from '../src/storage';
+import { LEGACY_SAVE_KEY, SAVE_KEY, Store } from '../src/storage';
 
 class MemoryStorage {
   readonly map = new Map<string, string>();
@@ -36,6 +36,43 @@ describe('Store', () => {
     expect(reloaded.lastCareerId).toBe('ai');
     expect(reloaded.preferredByCareer.ai).toEqual(['python', 'pytorch']);
     expect(reloaded.getHighScore('ai')).toBe(123);
+  });
+
+  it('migrates v1 preferences and scores into the v2 save without losing data', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(
+      LEGACY_SAVE_KEY,
+      JSON.stringify({
+        version: 1,
+        lastCareerId: 'backend',
+        preferredByCareer: { backend: ['python', 'postgresql'] },
+        highScores: { backend: 240 },
+      }),
+    );
+
+    const migrated = new Store(storage);
+    expect(migrated.lastCareerId).toBe('backend');
+    expect(migrated.preferredByCareer.backend).toEqual(['python', 'postgresql']);
+    expect(migrated.getHighScore('backend')).toBe(240);
+    expect(storage.map.has(SAVE_KEY)).toBe(true);
+
+    const reloaded = new Store(storage);
+    expect(reloaded.lastCareerId).toBe('backend');
+    expect(reloaded.getHighScore('backend')).toBe(240);
+  });
+
+  it('persists unique technology, fragment and combination discoveries', () => {
+    const storage = new MemoryStorage();
+    const store = new Store(storage);
+    store.recordDiscovery('technology', 'python');
+    store.recordDiscovery('technology', 'python');
+    store.recordDiscovery('fragment', 'asyncio');
+    store.recordDiscovery('combination', 'async-systems');
+
+    const reloaded = new Store(storage);
+    expect(reloaded.discoveredTechnologies).toEqual(['python']);
+    expect(reloaded.discoveredFragments).toEqual(['asyncio']);
+    expect(reloaded.unlockedCombinations).toEqual(['async-systems']);
   });
 
   it('only records a new high score when it improves', () => {
