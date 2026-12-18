@@ -17,7 +17,7 @@ export class VacancyBriefing {
         <h2 class="vacancy-title" id="vacancy-title"></h2>
         <p class="vacancy-company"></p>
         <p class="vacancy-absurd"></p>
-        <p class="vacancy-note">Your role changes the flavor of the run, not what you are allowed to collect.</p>
+        <p class="vacancy-note">Same developer, same dossier. The posting changes; the market does not.</p>
         <div class="overlay-actions">
           <button type="button" class="btn btn-primary vacancy-continue">Start running <span class="key">ENTER</span></button>
         </div>

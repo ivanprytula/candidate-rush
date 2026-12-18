@@ -17,7 +17,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'overqualified',
     name: 'Overqualified',
-    description: 'Collect 50 technologies across all runs. The recruiter remains unconvinced.',
+    description: 'Discover 30 technologies across all runs. The recruiter remains unconvinced.',
     rule: 'overqualified-50',
   },
   {

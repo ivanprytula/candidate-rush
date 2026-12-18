@@ -1,4 +1,5 @@
 import { blurActive, hideElement, isShown, showElement } from './dom';
+import { isEscapeKey } from '../game/Input';
 import type { TouchMode } from './TouchControls';
 
 export interface PauseCallbacks {
@@ -51,8 +52,18 @@ export class PauseOverlay {
       </section>`;
     root.appendChild(this.el);
 
-    this.el.querySelector<HTMLButtonElement>('[data-act="resume"]')?.addEventListener('click', () => {
+    const resumeButton = this.el.querySelector<HTMLButtonElement>('[data-act="resume"]')!;
+    resumeButton.addEventListener('click', () => {
       callbacks.onResume();
+    });
+    // Keep a local fallback on the focused Resume control. The global input
+    // handler normally handles Escape first; the state guard avoids toggling
+    // twice if both listeners receive the same key event.
+    resumeButton.addEventListener('keydown', (event) => {
+      if (isEscapeKey(event) && !event.repeat && this.visible) {
+        event.preventDefault();
+        callbacks.onResume();
+      }
     });
     this.el.querySelector<HTMLButtonElement>('[data-act="restart"]')?.addEventListener('click', () => {
       callbacks.onRestart();

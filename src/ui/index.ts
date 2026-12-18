@@ -1,4 +1,4 @@
-import type { CareerProfile } from '../career/CareerProfile';
+import type { DifficultyId } from '../content/difficulties';
 import type { Input } from '../game/Input';
 import { Dialog } from './Dialog';
 import { GameOver } from './GameOver';
@@ -11,9 +11,10 @@ import { ChallengeOverlay } from './ChallengeOverlay';
 import { ProfileScreen } from './ProfileScreen';
 import { KnowledgeJournal } from './KnowledgeJournal';
 import { TouchControls, type TouchMode } from './TouchControls';
+import { SharedReceiptOverlay } from './SharedReceipt';
 
 export interface UICallbacks {
-  onStart: (profile: CareerProfile) => void;
+  onStart: (difficultyId: DifficultyId) => void;
   onResume: () => void;
   onRestart: () => void;
   onHome: () => void;
@@ -24,6 +25,8 @@ export interface UICallbacks {
   onCloseJournal: () => void;
   onReplay: () => void;
   onChangeCareer: () => void;
+  onShareReceipt: () => void;
+  onShareProfile: () => void;
   onContinueTransition: () => void;
   onTouchMode: (mode: TouchMode) => void;
   onPause: () => void;
@@ -41,6 +44,7 @@ export interface UIBundle {
   knowledgeJournal: KnowledgeJournal;
   gameOver: GameOver;
   touchControls: TouchControls;
+  sharedReceipt: SharedReceiptOverlay;
 }
 
 /** Build all DOM overlay UI inside the given root element. */
@@ -64,10 +68,12 @@ export function createUI(root: HTMLElement, callbacks: UICallbacks, input: Input
       onChangeCareer: callbacks.onChangeCareer,
       onProfile: callbacks.onProfile,
       onJournal: callbacks.onJournal,
+      onShare: callbacks.onShareReceipt,
     }),
-    profile: new ProfileScreen(root, callbacks.onCloseProfile),
+    profile: new ProfileScreen(root, callbacks.onCloseProfile, callbacks.onShareProfile),
     knowledgeJournal: new KnowledgeJournal(root, callbacks.onCloseJournal),
     touchControls: new TouchControls(root, input),
+    sharedReceipt: new SharedReceiptOverlay(root),
   };
 }
 

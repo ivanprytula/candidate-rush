@@ -40,7 +40,7 @@ function context(run: RunRecord, overrides: Partial<AchievementRunContext> = {})
 describe('AchievementSystem', () => {
   it('unlocks humorous collection and run achievements once', () => {
     const store = new Store(new MemoryStorage());
-    store.recordRun(BASE_RUN);
+    for (let index = 0; index < 30; index++) store.recordDiscovery('technology', `tech-${index}`);
     for (let index = 0; index < 100; index++) store.recordDiscovery('fragment', `fragment-${index}`);
 
     const system = new AchievementSystem();
@@ -62,7 +62,7 @@ describe('AchievementSystem', () => {
       rejectionReason: 'The hiring manager felt intimidated.',
       endingId: 'rejected',
     };
-    for (let index = 0; index < 5; index++) store.recordRun({ ...rejected, id: `reject-${index}` });
+    for (let index = 0; index < 5; index++) store.recordOutcome(false);
 
     const run = context({ ...rejected, id: 'perfect-rejection' });
     const unlocked = new AchievementSystem().evaluate(run, store);

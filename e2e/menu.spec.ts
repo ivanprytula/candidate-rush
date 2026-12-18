@@ -21,23 +21,15 @@ test.describe('title cabinet', () => {
   });
 });
 
-test('all ten archetypes update the applicant file', async ({ page }) => {
+test('shows a single software developer dossier', async ({ page }) => {
   await openApplication(page);
 
-  const cards = page.locator('.career-card');
-  await expect(cards).toHaveCount(10);
-  const names = await cards.locator('.card-name').allTextContents();
-  expect(new Set(names).size).toBe(10);
-
-  for (let index = 0; index < names.length; index++) {
-    const card = cards.nth(index);
-    await card.click();
-    await expect(card).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.career-detail h2')).toHaveText(names[index]);
-    await expect(page.locator('.career-detail .detail-tag')).not.toBeEmpty();
-    // The tagline belongs to the file, not to the roster card.
-    await expect(card.locator('.detail-tag, .cb-tag')).toHaveCount(0);
-  }
+  await expect(page.locator('.career-card')).toHaveCount(0);
+  await expect(page.locator('.career-detail h2')).toHaveText('Software Developer');
+  await expect(page.locator('.career-detail .detail-tag')).not.toBeEmpty();
+  await expect(page.locator('.career-detail .detail-rank')).not.toBeEmpty();
+  await expect(page.locator('.difficulty-stamp')).toHaveCount(4);
+  await expect(page.locator('.rank-track')).toBeVisible();
 });
 
 test('market conditions are stamped and submitted', async ({ page }) => {
@@ -49,11 +41,8 @@ test('market conditions are stamped and submitted', async ({ page }) => {
     await expect(stamp.locator('input')).toBeChecked();
   }
 
-  const card = page.locator('.career-card').nth(3);
-  const role = (await card.locator('.card-name').textContent())?.trim() ?? '';
-  await card.click();
   await page.locator('.start-btn').click();
 
   await expect(page.locator('.vacancy-overlay')).toBeVisible();
-  await expect(page.locator('.vacancy-title')).toContainText(role);
+  await expect(page.locator('.vacancy-title')).toContainText('Software Developer');
 });

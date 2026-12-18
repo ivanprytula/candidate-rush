@@ -854,6 +854,71 @@ export const FRAGMENTS: Record<string, FragmentDef> = {
     explanation: 'Shared expectations among affected people reduce surprise, rework and ceremonial status meetings.',
     difficulty: 2,
   },
+
+  // ── Soft skills the single developer can grow ──────────────────────────
+  'feedback-loop': {
+    id: 'feedback-loop',
+    name: 'Feedback Loop',
+    shortName: 'Feedback',
+    explanation: 'A short, repeatable cycle of asking, listening and adjusting beats an annual review nobody remembers.',
+    difficulty: 2,
+  },
+  'feedback-specificity': {
+    id: 'feedback-specificity',
+    name: 'Specific Feedback',
+    shortName: 'Specific',
+    explanation: 'Naming the exact moment and behaviour turns a vague complaint into something a person can act on.',
+    difficulty: 2,
+  },
+  'two-way-feedback': {
+    id: 'two-way-feedback',
+    name: 'Two-Way Feedback',
+    shortName: 'Two-way',
+    explanation: 'Feedback travels in both directions; the junior engineer is usually the first to notice the smoke.',
+    difficulty: 2,
+  },
+  'scope-boundary': {
+    id: 'scope-boundary',
+    name: 'Scope Boundary',
+    shortName: 'Scope',
+    explanation: 'A clear edge around what you own keeps someone else’s emergency from becoming your weekend.',
+    difficulty: 2,
+  },
+  'say-no': {
+    id: 'say-no',
+    name: 'Saying No',
+    shortName: 'No',
+    explanation: 'A complete sentence that declines a request without offering a three-paragraph defence of your calendar.',
+    difficulty: 2,
+  },
+  'escalation-path': {
+    id: 'escalation-path',
+    name: 'Escalation Path',
+    shortName: 'Escalate',
+    explanation: 'Knowing who actually decides turns a stalled request into a short conversation instead of a long spiral.',
+    difficulty: 2,
+  },
+  anchor: {
+    id: 'anchor',
+    name: 'Anchoring',
+    shortName: 'Anchor',
+    explanation: 'The first number on the table shapes every number after it, which is why silence can be a strategy.',
+    difficulty: 2,
+  },
+  batna: {
+    id: 'batna',
+    name: 'Walk-Away Option',
+    shortName: 'BATNA',
+    explanation: 'Your best alternative to a negotiated agreement is what makes a polite no possible.',
+    difficulty: 2,
+  },
+  'compensation-band': {
+    id: 'compensation-band',
+    name: 'Compensation Band',
+    shortName: 'Band',
+    explanation: 'A range with a floor and a ceiling is a useful map; a single mysterious number is a guess.',
+    difficulty: 2,
+  },
 };
 
 const FRAGMENT_MNEMONICS: Record<string, string> = {
@@ -986,6 +1051,15 @@ const FRAGMENT_MNEMONICS: Record<string, string> = {
   'product-roadmap': 'Direction, not prophecy',
   prioritization: 'Choose what matters',
   'stakeholder-alignment': 'Fewer surprise stakeholders',
+  'feedback-loop': 'Notes, not verdicts',
+  'feedback-specificity': 'Name the moment',
+  'two-way-feedback': 'Both directions',
+  'scope-boundary': 'That is not mine',
+  'say-no': 'A complete sentence',
+  'escalation-path': 'Find the owner',
+  anchor: 'First number wins',
+  batna: 'Your walk-away',
+  'compensation-band': 'Range before number',
 };
 
 for (const [id, fragment] of Object.entries(FRAGMENTS)) {

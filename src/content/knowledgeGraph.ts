@@ -1,4 +1,4 @@
-import { COLLECTIBLES } from './collectibles';
+import { COLLECTIBLES, COLLECTIBLE_BY_ID } from './collectibles';
 import { FRAGMENTS } from './knowledge';
 
 export interface KnowledgeEdge {
@@ -108,6 +108,105 @@ export const SKILL_COMBINATIONS: SkillCombination[] = [
     requiredFragments: ['delegation', 'active-listening', 'accountability'],
     bonusPoints: 18,
   },
+
+  // ── Label-only "bizarre combos": collect anything, get a punchline ────
+  // These deliberately award 0 points. Existing scoring weights stay put.
+  {
+    id: 'meetings-about-meetings',
+    name: 'Meetings About Meetings',
+    mnemonic: 'Alignment on alignment',
+    description: 'Sprints, standups and stakeholder alignment. The meeting has a meeting.',
+    requiredFragments: ['sprints', 'standups', 'alignment', 'synergy-math'],
+    bonusPoints: 0,
+  },
+  {
+    id: 'prompt-plumber',
+    name: 'Prompt Plumber',
+    mnemonic: 'Model plus toolbox',
+    description: 'Tokens, tool calls, containers and guardrails. Someone has to unblock the model.',
+    requiredFragments: ['tokens', 'tools-resources', 'dockerfile', 'guardrails'],
+    bonusPoints: 0,
+  },
+  {
+    id: 'certified-human',
+    name: 'Certified Human, Probably',
+    mnemonic: 'Please confirm',
+    description: 'Boundaries, feedback and an escalation path. The panel was mostly avatars.',
+    requiredFragments: ['say-no', 'feedback-loop', 'escalation-path'],
+    bonusPoints: 0,
+  },
+  {
+    id: 'buzzword-jar',
+    name: 'The Buzzword Jar',
+    mnemonic: 'Shake before interviewing',
+    description: 'Synergy, leverage, disruption and innovation theater. The jar is the deliverable.',
+    requiredFragments: ['synergy-math', 'leverage', 'disruption', 'innovation-theater'],
+    bonusPoints: 0,
+  },
+  {
+    id: 'fullstack-existential',
+    name: 'Full-Stack Existential Crisis',
+    mnemonic: 'Both ends, no answers',
+    description: 'Typed components, an ORM, CSS layout and a rollout. You are the whole department.',
+    requiredFragments: ['generics', 'orm', 'flexbox', 'deployments'],
+    bonusPoints: 0,
+  },
+  {
+    id: 'pager-poet',
+    name: 'Pager Poet',
+    mnemonic: 'Rhyme under pressure',
+    description: 'Async loops, MVCC, accountability and written updates. The pager has a stanza.',
+    requiredFragments: ['asyncio', 'mvcc', 'accountability', 'written-updates'],
+    bonusPoints: 0,
+  },
+  {
+    id: 'ats-whisperer',
+    name: 'ATS Whisperer',
+    mnemonic: 'Keywords with feelings',
+    description: 'STAR answers, active listening and a scope boundary. The scanner noticed, maybe.',
+    requiredFragments: ['star-method', 'active-listening', 'scope-boundary'],
+    bonusPoints: 0,
+  },
+  {
+    id: 'one-more-meeting',
+    name: 'One More Meeting',
+    mnemonic: 'Before the meeting',
+    description: 'Retrospectives, standups, prioritization and a polite no. There is always one more.',
+    requiredFragments: ['retrospectives', 'standups', 'prioritization', 'say-no'],
+    bonusPoints: 0,
+  },
+  {
+    id: 'cloud-accountant',
+    name: 'Cloud Accountant',
+    mnemonic: 'Count the regions',
+    description: 'Permissions, buckets, failure zones and a compensation band. Nobody approved the spend.',
+    requiredFragments: ['iam', 's3', 'regions-azs', 'compensation-band'],
+    bonusPoints: 0,
+  },
+  {
+    id: 'human-backup',
+    name: 'Human Backup',
+    mnemonic: 'For when the model is confident',
+    description: 'Guardrails, tool calls, boundaries and a walk-away option. You are the fallback.',
+    requiredFragments: ['guardrails', 'tool-calling', 'say-no', 'batna'],
+    bonusPoints: 0,
+  },
+  {
+    id: 'deadline-sommelier',
+    name: 'Deadline Sommelier',
+    mnemonic: 'Notes of scope creep',
+    description: 'Sprints, scope creep, escalation and specificity. Every date has a vintage.',
+    requiredFragments: ['sprints', 'scope-creep', 'escalation-path', 'feedback-specificity'],
+    bonusPoints: 0,
+  },
+  {
+    id: 'interview-with-feeling',
+    name: 'Interview, With Feeling',
+    mnemonic: 'Situation, action, feeling',
+    description: 'STAR answers, specific feedback, two-way feedback and an anchor. The room is a spreadsheet.',
+    requiredFragments: ['star-method', 'feedback-specificity', 'two-way-feedback', 'anchor'],
+    bonusPoints: 0,
+  },
 ];
 
 export interface KnowledgeGraph {
@@ -141,4 +240,28 @@ export function possibleCombinationBonus(fragmentIds: ReadonlySet<string>): numb
         : total,
     0,
   );
+}
+
+const FRANKENSTACK_ENDINGS = [
+  'Walk Into a Barrier',
+  'Still No Offer',
+  'With Honors',
+  'After Five Rounds',
+  'Situation, Action, Result',
+  'and One More Meeting',
+];
+
+/**
+ * A deterministic, silly title assembled from whatever the player actually
+ * collected. No RNG state, no score effect — just a punchline for the dossier.
+ */
+export function frankenstackTitle(collectedTechnologyIds: readonly string[]): string {
+  if (collectedTechnologyIds.length === 0) return 'Empty Dossier, High Hopes';
+  const sorted = [...collectedTechnologyIds].sort();
+  const names = sorted.slice(0, 3).map((id) => COLLECTIBLE_BY_ID[id]?.name ?? id);
+  const seed = [...sorted.join('|')].reduce(
+    (hash, char) => (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0,
+    7,
+  );
+  return `${names.join(' + ')} ${FRANKENSTACK_ENDINGS[seed % FRANKENSTACK_ENDINGS.length]}`;
 }

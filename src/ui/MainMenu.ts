@@ -1,40 +1,40 @@
-import type { CareerDef, CareerProfile } from '../career/CareerProfile';
-import { CAREERS } from '../career/careerData';
+import { CAREER } from '../career/careerData';
 import { LEVELS } from '../levels';
 import { getPalette } from '../render/Palette';
 import { COLLECTIBLE_BY_ID } from '../content/collectibles';
+import { dossierRank } from '../content/ranks';
 import { DIFFICULTIES, getDifficulty, type DifficultyId } from '../content/difficulties';
 import { techLogoUrl } from '../render/logos';
-import { CAREER_CODES, CAREER_ICONS } from './careerIcons';
-import { blurActive, formatScore, hideElement, isShown, showElement } from './dom';
+import { blurActive, hideElement, isShown, showElement } from './dom';
 import './menu.css';
 
 export interface MenuSaveView {
-  lastCareerId: string | null;
   lastDifficultyId: string;
-  highScores: Record<string, number>;
+  discoveredTechnologies: string[];
+  discoveredFragments: string[];
+  unlockedAchievements: string[];
 }
 
 export interface MainMenuCallbacks {
-  onStart: (profile: CareerProfile) => void;
+  onStart: (difficultyId: DifficultyId) => void;
   onProfile: () => void;
 }
 
 type MenuView = 'title' | 'apply';
 
 /**
- * Arcade cabinet shell. The title screen is an attract mode; role and market
- * selection live on a separate application screen.
+ * Arcade cabinet shell. One applicant, one file, one decision: the title
+ * screen is attract mode and the application screen is a single dossier.
  */
 export class MainMenu {
   private readonly el: HTMLDivElement;
   private view: MenuView = 'title';
-  private selectedCareerId: string = CAREERS[0].id;
   private selectedDifficultyId: DifficultyId = 'realistic';
   private save: MenuSaveView = {
-    lastCareerId: null,
     lastDifficultyId: 'realistic',
-    highScores: {},
+    discoveredTechnologies: [],
+    discoveredFragments: [],
+    unlockedAchievements: [],
   };
   private detailEl: HTMLElement | null = null;
   private helpOpen = false;
@@ -52,8 +52,6 @@ export class MainMenu {
 
   show(save: MenuSaveView): void {
     this.save = save;
-    const savedId = save.lastCareerId;
-    this.selectedCareerId = savedId && CAREERS.some((c) => c.id === savedId) ? savedId : CAREERS[0].id;
     this.selectedDifficultyId = getDifficulty(save.lastDifficultyId).id;
     showElement(this.el);
     this.showTitle();
@@ -108,7 +106,7 @@ export class MainMenu {
     this.view = 'apply';
     this.helpOpen = false;
     this.render();
-    this.selectCareer(this.selectedCareerId, true);
+    this.el.querySelector<HTMLButtonElement>('.start-btn')?.focus({ preventScroll: true });
   }
 
   private render(): void {
@@ -161,7 +159,7 @@ export class MainMenu {
               <div><dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>Answer interview challenges.</dd></div>
               <div><dt><kbd>ESC</kbd></dt><dd>Pause, or decline a challenge.</dd></div>
             </dl>
-            <p class="menu-help-note">Collect tech. Keep the fragments. The market remains unreasonable.</p>
+            <p class="menu-help-note">Collect hard and soft skills. The offer bar moves after you run.</p>
           </section>
         </div>
         <footer class="cabinet-deck title-deck">
@@ -201,7 +199,7 @@ export class MainMenu {
     }
   }
 
-  // ── Application screen ──────────────────────────────────────────────
+  // ── Application screen ────────────────────────────────────────────────
 
   private applyMarkup(): string {
     const difficulty = getDifficulty(this.selectedDifficultyId);
@@ -210,37 +208,16 @@ export class MainMenu {
         <header class="cabinet-marquee apply-marquee">
           <button type="button" class="btn marquee-back">◀ TITLE</button>
           <div class="marquee-title">
-            <span class="marquee-kicker">FORM CS-2026</span>
+            <span class="marquee-kicker">FORM CS-2026 · ONE APPLICANT</span>
             <h1>APPLICATION FORM</h1>
           </div>
           <div class="marquee-meta"><span>MARKET</span><b>${difficulty.name.toUpperCase()}</b></div>
         </header>
-        <div class="cabinet-screen apply-screen">
-          <section class="career-select" aria-label="Choose your career archetype">
-            <div class="career-grid-head">
-              <span>01 · PICK YOUR APPLICANT</span>
-              <small>10 ARCHETYPES</small>
-            </div>
-            <div class="career-grid">
-              ${CAREERS.map((c) => {
-                const best = this.save.highScores[c.id] ?? 0;
-                return `
-                <button type="button" class="career-card" data-career="${c.id}" aria-pressed="false" tabindex="-1">
-                  <span class="card-top">
-                    <span class="card-ref">${CAREER_CODES[c.id] ?? '??'}</span>
-                    <span class="card-best" aria-label="Best score ${formatScore(best)}">${best > 0 ? formatScore(best) : 'NEW'}</span>
-                  </span>
-                  <span class="card-icon" aria-hidden="true">${CAREER_ICONS[c.id] ?? ''}</span>
-                  <span class="card-name">${c.name}</span>
-                </button>`;
-              }).join('')}
-            </div>
-            <p class="career-grid-note">Role is flavor and spawn bias. Never eligibility.</p>
-          </section>
-          <section class="career-detail" id="career-detail" aria-live="polite"></section>
+        <div class="cabinet-screen apply-screen single-applicant">
+          <section class="career-detail" id="career-detail" aria-label="Applicant file"></section>
         </div>
         <footer class="cabinet-deck apply-deck">
-          <p class="deck-status">The final decision is still the market’s.</p>
+          <p class="deck-status">The final decision is still the market’s. The bar moves every run.</p>
           <button type="button" class="btn btn-primary start-btn">SUBMIT APPLICATION</button>
         </footer>
       </div>`;
@@ -251,41 +228,21 @@ export class MainMenu {
     this.el.querySelector<HTMLButtonElement>('.marquee-back')?.addEventListener('click', () => {
       this.showTitle();
     });
-    this.el.querySelectorAll<HTMLButtonElement>('.career-card').forEach((card) => {
-      card.addEventListener('click', () => {
-        const id = card.dataset.career;
-        if (id) this.selectCareer(id, true);
-      });
-    });
     this.el.querySelector<HTMLButtonElement>('.start-btn')?.addEventListener('click', () => {
       this.start();
     });
+    this.renderDetail();
   }
 
-  private selectCareer(careerId: string, focusCard: boolean): void {
-    const career = CAREERS.find((c) => c.id === careerId) ?? CAREERS[0];
-    this.selectedCareerId = career.id;
-
-    this.el.querySelectorAll<HTMLButtonElement>('.career-card').forEach((card) => {
-      const active = card.dataset.career === career.id;
-      card.classList.toggle('active', active);
-      card.setAttribute('aria-pressed', String(active));
-      card.tabIndex = active ? 0 : -1;
-    });
-
-    this.renderDetail(career);
-    if (focusCard) {
-      this.el
-        .querySelector<HTMLButtonElement>(`.career-card[data-career="${career.id}"]`)
-        ?.focus({ preventScroll: true });
-    }
-  }
-
-  private renderDetail(career: CareerDef): void {
+  private renderDetail(): void {
     if (!this.detailEl) return;
-    const best = this.save.highScores[career.id] ?? 0;
     const difficulty = getDifficulty(this.selectedDifficultyId);
-    const chips = career.contextCollectibles
+    const rank = dossierRank(
+      this.save.discoveredTechnologies.length,
+      this.save.discoveredFragments.length,
+      this.save.unlockedAchievements.length,
+    );
+    const chips = CAREER.contextCollectibles
       .slice(0, 8)
       .map((id) => {
         const name = COLLECTIBLE_BY_ID[id]?.name ?? id;
@@ -293,11 +250,12 @@ export class MainMenu {
         return `<li>${logo ? `<img src="${logo}" alt="" loading="lazy">` : '<i class="chip-dot" aria-hidden="true"></i>'}${name}</li>`;
       })
       .join('');
+    const pct = Math.round(rank.progress * 100);
 
     this.detailEl.innerHTML = `
       <div class="detail-fileline">
-        <span>APPLICANT FILE <b>${career.id.toUpperCase()}</b></span>
-        <span class="detail-best">PERSONAL BEST <b>${formatScore(best)}</b></span>
+        <span>APPLICANT FILE <b>CS-2026-01</b></span>
+        <span class="detail-rank">${rank.title}</span>
       </div>
       <div class="detail-identity">
         <div class="candidate-portrait" aria-hidden="true">
@@ -317,13 +275,15 @@ export class MainMenu {
           <span>RUNNER 01</span>
         </div>
         <div class="detail-head">
-          <h2>${career.name}</h2>
-          <p class="detail-tag">${career.tagline}</p>
-          <p class="detail-market">${career.marketRead}</p>
+          <h2>${CAREER.name}</h2>
+          <p class="detail-tag">${CAREER.tagline}</p>
+          <p class="detail-market">${CAREER.marketRead}</p>
+          <div class="rank-track" role="img" aria-label="${rank.nextTitle ? `Next rank: ${rank.nextTitle}, ${pct}%` : 'Highest rank reached'}"><i style="width:${pct}%"></i></div>
+          <p class="rank-note">${rank.nextTitle ? `Next: ${rank.nextTitle} · ${pct}%` : 'Nothing left to prove. Still no offer.'}</p>
         </div>
       </div>
       <div class="detail-chips">
-        <span class="detail-section-label">FAVORED TECH</span>
+        <span class="detail-section-label">STARTER KIT · HARD AND SOFT SKILLS</span>
         <ul>${chips}</ul>
       </div>
       <fieldset class="detail-config">
@@ -357,11 +317,7 @@ export class MainMenu {
   }
 
   private start(): void {
-    const career = CAREERS.find((c) => c.id === this.selectedCareerId) ?? CAREERS[0];
-    this.callbacks.onStart({
-      careerId: career.id,
-      difficultyId: this.selectedDifficultyId,
-    });
+    this.callbacks.onStart(this.selectedDifficultyId);
   }
 
   // ── Keyboard ────────────────────────────────────────────────────────
@@ -382,39 +338,10 @@ export class MainMenu {
       return;
     }
 
-    if (this.view !== 'apply') return;
+    if (this.view !== 'apply' || event.key !== 'Enter') return;
     const target = event.target as HTMLElement | null;
-    if (!target?.closest('.career-card')) return;
-
-    const columns = this.careerColumns();
-    const delta =
-      event.key === 'ArrowLeft'
-        ? -1
-        : event.key === 'ArrowRight'
-          ? 1
-          : event.key === 'ArrowUp'
-            ? -columns
-            : event.key === 'ArrowDown'
-              ? columns
-              : event.key === 'Home'
-                ? -CAREERS.length
-                : event.key === 'End'
-                  ? CAREERS.length
-                  : null;
-    if (delta === null) return;
-
+    if (target?.closest('button, input, label')) return;
     event.preventDefault();
-    const index = CAREERS.findIndex((c) => c.id === this.selectedCareerId);
-    const next = (index + delta + CAREERS.length) % CAREERS.length;
-    this.selectCareer(CAREERS[next].id, true);
-  }
-
-  /** Arrow-key steps follow the grid the browser actually rendered. */
-  private careerColumns(): number {
-    const grid = this.el.querySelector<HTMLElement>('.career-grid');
-    if (!grid) return 1;
-    const template = getComputedStyle(grid).gridTemplateColumns;
-    const count = template.split(' ').filter(Boolean).length;
-    return Math.max(1, count);
+    this.start();
   }
 }

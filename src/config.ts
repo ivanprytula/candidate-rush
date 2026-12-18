@@ -65,9 +65,16 @@ export const CONFIG = {
     slowDurationSeconds: 1.2,
   },
   offer: {
-    baseChance: 0.15,
-    scoreWeight: 0.75,
-    maxChance: 0.9,
+    /**
+     * Required score = points of all collectibles spawned in the run times
+     * (1 + a percentage sampled per run). The bar can sit above or below the
+     * maximum loot, which is the joke: the market moves after you do.
+     */
+    thresholdRandomMin: -0.12,
+    thresholdRandomMax: 0.18,
+    /** Each point of hidden absurdity raises the bar by this fraction. */
+    absurdityPerPoint: 0.012,
+    minThreshold: 1,
   },
 
   spawn: {

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { completeRun, ERAS, reachLevel, startRun } from './helpers';
+import { completeRun, ERAS, openApplication, reachLevel, startRun } from './helpers';
 
 test.describe('keyboard-first', { tag: '@keyboard' }, () => {
   test('Enter continues a level transition with focus on the button', async ({ page }) => {
@@ -31,16 +31,13 @@ test.describe('keyboard-first', { tag: '@keyboard' }, () => {
     await expect(page.locator('.hud-top')).toBeVisible();
   });
 
-  test('career arrow keys follow the rendered grid columns', async ({ page }) => {
-    await page.goto('/');
-    await page.addStyleTag({
-      content: '.career-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }',
-    });
-    await page.locator('.title-start').click();
-    await expect(page.locator('.career-card').first()).toBeFocused();
-
-    await page.keyboard.press('ArrowDown');
-    await expect(page.locator('.career-card').nth(2)).toHaveAttribute('aria-pressed', 'true');
+  test('market conditions are keyboard reachable on the dossier', async ({ page }) => {
+    await openApplication(page);
+    const radio = page.locator('input[name="difficulty"]').nth(2);
+    await radio.focus();
+    await page.keyboard.press('Space');
+    await expect(radio).toBeChecked();
+    await expect(page.locator('.marquee-meta b')).toHaveText('CAPITALISM');
   });
 
   test('Tab cycles through every actionable toast link during play', async ({ page }) => {

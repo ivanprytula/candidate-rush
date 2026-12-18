@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import type { CareerProfile } from '../career/CareerProfile';
-import { CAREERS, getCareer } from '../career/careerData';
+import { CAREER, getCareer } from '../career/careerData';
 import { mulberry32, randomSeed } from '../content/rng';
 import type { Collectible } from '../entities/Collectible';
 import type { Milestone } from '../entities/Milestone';
@@ -13,8 +13,14 @@ import { Renderer } from '../render/Renderer';
 import { getPalette } from '../render/Palette';
 import { createSpriteRegistry } from '../render/sprites';
 import { Store, type RunRecord } from '../storage';
-import { possibleCombinationBonus } from '../content/knowledgeGraph';
+import { frankenstackTitle, possibleCombinationBonus } from '../content/knowledgeGraph';
 import { COLLECTIBLE_BY_ID } from '../content/collectibles';
+import { dossierRank } from '../content/ranks';
+import {
+  readReceiptFromLocation,
+  receiptUrl,
+  type SharedReceipt,
+} from '../content/share';
 import { POWER_UPS } from '../content/powerUps';
 import { ACHIEVEMENTS } from '../content/achievements';
 import { getDifficulty, type DifficultyId } from '../content/difficulties';
@@ -27,13 +33,14 @@ import { KnowledgeSystem } from '../systems/KnowledgeSystem';
 import { MilestoneSystem } from '../systems/MilestoneSystem';
 import { evaluateEnding } from '../systems/OfferSystem';
 import { PowerUpSystem } from '../systems/PowerUpSystem';
-import { ScoringSystem } from '../systems/ScoringSystem';
+import { collectibleMaxPoints, ScoringSystem } from '../systems/ScoringSystem';
 import { SpawnSystem } from '../systems/SpawnSystem';
 import { generateVacancy, type Vacancy } from '../systems/VacancySystem';
 import { createUI, type ToastInput, type TouchMode, type UIBundle } from '../ui';
 import { Camera } from './Camera';
 import { aabbOverlap, clamp } from './Collision';
 import { GameLoop } from './GameLoop';
+import { isEscapeKey } from './Input';
 import type { Input } from './Input';
 
 export type GameState =
@@ -101,6 +108,9 @@ export class Game {
   private challengesCompleted = 0;
   private hiddenAbsurdity = 0;
   private maxScoreTotal = 0;
+  private lootScoreTotal = 0;
+  private lastReceipt: SharedReceipt | null = null;
+  private rankTitle = 'Applicant';
   private runSeed = 0;
   private elapsed = 0;
 
@@ -117,9 +127,19 @@ export class Game {
     this.renderer = new Renderer(ctx, width, height, createSpriteRegistry(), renderScale);
     this.input = options.input;
     this.input.setEscapeHandler(() => this.handleEscape());
+    // The canvas also handles Escape locally while focused. The global capture
+    // handler normally acts first; this is a fallback if the host delivers the
+    // event to the canvas but misses the global input listener.
+    this.canvas.addEventListener('keydown', (event) => {
+      if (isEscapeKey(event) && !event.repeat && this.state === 'PLAYING') {
+        event.preventDefault();
+        this.pause();
+      }
+    });
     this.store = options.store ?? new Store();
     this.ui = createUI(options.uiRoot, {
-      onStart: (profile) => this.startRun(profile),
+      onStart: (difficultyId) =>
+        this.startRun({ careerId: CAREER.id, difficultyId }),
       onResume: () => this.resume(),
       onRestart: () => this.restartRun(),
       onHome: () => this.returnHome(),
@@ -130,6 +150,8 @@ export class Game {
       onCloseJournal: () => this.closeKnowledgeJournal(),
       onReplay: () => this.replay(),
       onChangeCareer: () => this.changeCareer(),
+      onShareReceipt: () => this.shareReceipt(this.lastReceipt),
+      onShareProfile: () => this.shareProfile(),
       onContinueTransition: () => this.advanceLevel(),
       onTouchMode: (mode: TouchMode) => {
         this.ui.touchControls.setMode(mode);
@@ -142,6 +164,8 @@ export class Game {
       (dt) => this.update(dt),
       () => this.render(),
     );
+    const shared = readReceiptFromLocation();
+    if (shared) this.ui.sharedReceipt.show(shared);
   }
 
   start(): void {
@@ -192,21 +216,20 @@ export class Game {
     this.ui.gameOver.hide();
     this.ui.hud.hide();
     this.ui.mainMenu.show({
-      lastCareerId: this.store.lastCareerId,
       lastDifficultyId: this.store.lastDifficultyId,
-      highScores: this.store.highScores,
+      discoveredTechnologies: this.store.discoveredTechnologies,
+      discoveredFragments: this.store.discoveredFragments,
+      unlockedAchievements: this.store.unlockedAchievements,
     });
   }
 
   private startRun(profile: CareerProfile): void {
-    if (!CAREERS.some((c) => c.id === profile.careerId)) return;
     this.difficultyId = getDifficulty(profile.difficultyId).id;
     this.profile = {
-      careerId: profile.careerId,
+      careerId: CAREER.id,
       difficultyId: this.difficultyId,
     };
 
-    this.store.setLastCareer(profile.careerId);
     this.store.setLastDifficulty(this.difficultyId);
 
     this.runSeed = randomSeed();
@@ -243,6 +266,13 @@ export class Game {
     this.maxScoreTotal =
       this.spawnPlans.reduce((total, spawn) => total + spawn.maxScore, 0) +
       possibleCombinationBonus(this.possibleFragments);
+    // The offer bar is drawn from the loot the market placed, not the whole
+    // score ceiling (milestones and challenge points are not collectibles).
+    this.lootScoreTotal = this.spawnPlans.reduce(
+      (total, spawn) =>
+        total + spawn.collectibles.reduce((sum, item) => sum + collectibleMaxPoints(item.def), 0),
+      0,
+    );
 
     this.ui.mainMenu.hide();
     this.ui.gameOver.hide();
@@ -383,22 +413,13 @@ export class Game {
     this.profileReturnState = this.state;
     this.setState('PROFILE');
     this.ui.profile.show({
-      lastCareerId: this.store.lastCareerId,
       lastDifficultyId: this.store.lastDifficultyId,
-      highScores: this.store.highScores,
       discoveredTechnologies: this.store.discoveredTechnologies,
       discoveredFragments: this.store.discoveredFragments,
       unlockedCombinations: this.store.unlockedCombinations,
       completedChallenges: this.store.completedChallenges,
       unlockedAchievements: this.store.unlockedAchievements,
-      rejectionCount: this.store.rejectionCount,
-      totalTechnologiesCollected: this.store.totalTechnologiesCollected,
-      totalFragmentsCollected: this.store.totalFragmentsCollected,
-      totalInterviewsCompleted: this.store.totalInterviewsCompleted,
-      totalJobOffers: this.store.totalJobOffers,
-      mostFrequentlyCollectedTechnology: this.store.mostFrequentlyCollectedTechnology,
-      mostAbsurdRejectionReason: this.store.mostAbsurdRejectionReason,
-      runHistory: this.store.runHistory,
+      consecutiveRejections: this.store.consecutiveRejections,
     });
   }
 
@@ -438,6 +459,42 @@ export class Game {
     this.showMenu();
   }
 
+  private shareReceipt(receipt: SharedReceipt | null): void {
+    if (receipt) this.copyShare(receiptUrl(receipt));
+  }
+
+  private shareProfile(): void {
+    const rank = dossierRank(
+      this.store.discoveredTechnologies.length,
+      this.store.discoveredFragments.length,
+      this.store.unlockedAchievements.length,
+    );
+    const receipt: SharedReceipt = {
+      v: 1,
+      ending: 'Player Dossier',
+      reason: 'The market keeps what you learned, not what you scored.',
+      offered: false,
+      score: 0,
+      threshold: 0,
+      variance: 0,
+      absurdity: 0,
+      technologies: this.store.discoveredTechnologies.length,
+      fragments: this.store.discoveredFragments.length,
+      rank: rank.title,
+      difficulty: getDifficulty(this.store.lastDifficultyId).name,
+      streak: this.store.consecutiveRejections,
+    };
+    this.copyShare(receiptUrl(receipt));
+  }
+
+  private copyShare(url: string): void {
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(url).catch(() => window.prompt('Copy this link', url));
+    } else {
+      window.prompt('Copy this link', url);
+    }
+  }
+
   private onDialogDismissed(): void {
     if (this.state !== 'DIALOG') return;
     this.setState('PLAYING');
@@ -466,7 +523,7 @@ export class Game {
       breakdown.points.combinationBonus;
     const offer = evaluateEnding(
       this.scoring.total,
-      this.maxScoreTotal,
+      this.lootScoreTotal,
       mulberry32((this.runSeed ^ 0xa53c9e) >>> 0),
       this.hiddenAbsurdity,
       difficulty.offerChanceAdjustment,
@@ -489,7 +546,8 @@ export class Game {
       technicalScore,
       collectedTechnologyIds: [...this.collectedSkills],
     };
-    this.store.recordRun(runRecord);
+    // Only the streak is kept; scores and run history are deliberately discarded.
+    this.store.recordOutcome(offer.offered);
     const categories = new Set(
       [...this.collectedSkills]
         .map((id) => COLLECTIBLE_BY_ID[id]?.category)
@@ -506,17 +564,44 @@ export class Game {
         this.store,
       )
       .map((id) => ACHIEVEMENTS.find((achievement) => achievement.id === id)?.name ?? id);
-    const { best, isNewHigh } = this.store.submitScore(career.id, this.scoring.total);
+    const rank = dossierRank(
+      this.store.discoveredTechnologies.length,
+      this.store.discoveredFragments.length,
+      this.store.unlockedAchievements.length,
+    );
+    this.rankTitle = rank.title;
+    const frankenstack = frankenstackTitle([...this.collectedSkills]);
+    this.lastReceipt = {
+      v: 1,
+      ending: offer.endingLabel,
+      reason: offer.reason,
+      offered: offer.offered,
+      score: this.scoring.total,
+      threshold: offer.threshold,
+      variance:
+        this.lootScoreTotal > 0
+          ? Math.round((offer.threshold / this.lootScoreTotal - 1) * 100)
+          : 0,
+      absurdity: Math.min(100, Math.max(0, this.hiddenAbsurdity * 5)),
+      technologies: this.collectedSkills.size,
+      fragments: this.collectedFragments.size,
+      rank: rank.title,
+      difficulty: difficulty.name,
+      streak: this.store.consecutiveRejections,
+    };
     this.ui.gameOver.show({
       careerName: career.name,
       difficultyName: difficulty.name,
       newlyUnlockedAchievements,
       score: this.scoring.total,
       maxScore: this.maxScoreTotal,
+      lootScore: this.lootScoreTotal,
+      absurdity: this.lastReceipt.absurdity,
+      rank: rank.title,
+      frankenstack,
+      streak: this.store.consecutiveRejections,
       breakdown,
       offer,
-      best,
-      isNewHigh,
       knowledge: {
         technologyIds: [...this.collectedSkills],
         fragmentIds: [...this.collectedFragments],

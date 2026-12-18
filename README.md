@@ -2,7 +2,7 @@
 
 A satirical, browser-based 2D platform runner about the job hunt through three eras: **1998** (simpler times), **2010** (digital recruitment) and **2026** (AI, ATS, endless interviews, layoffs and unrealistic expectations).
 
-Iteration 3 establishes the final gameplay identity: choose a role for flavor, collect whatever you like, survive absurd recruitment challenges, and read the complete knowledge you found after the run. Role context can affect spawn frequency but never determines eligibility or the final decision.
+Iteration 3 establishes the final gameplay identity: play one software developer across all three eras, collect any hard or soft skill you like, survive absurd recruitment challenges, and read the complete knowledge you found after the run. Your starter kit can affect spawn frequency but never determines eligibility or the final decision. The required score is sampled from the loot in each run plus a random percent — the market moves after you do. Only discoveries, achievements, completed interviews and a rejection streak are saved; scores and run history are not.
 
 ## Quick start
 
@@ -66,19 +66,19 @@ The final roll uses the run score as a nudge—not a career-fit evaluation. Diff
 ## What is in Iteration 3
 
 - Three historical levels with distinct palettes, speeds, lengths, obstacle pools and milestone lists.
-- 10 role presets; 43 collectibles across 11 categories; 129 knowledge fragments with short mnemonics, definitions, difficulty indicators, relationships and optional references.
+- One fixed software developer; 46 collectibles across 11 categories (including new soft-skill items); 138 knowledge fragments with short mnemonics, definitions, difficulty indicators, relationships and optional references.
 - Nine data-driven fragment combinations with one-time scoring bonuses.
 - Role-weighted collectible spawns without required items, vacancy matching or career-based offer evaluation.
 - 8 physical obstacles (including the slide-under MEETING wall), 3 event obstacles, and 3 power-ups.
 - Automatic running with progression speed ramp, left/right steering, double jump, slide, collision handling, camera follow, parallax backdrops and procedural Canvas art.
-- Four difficulty modes adjust speed, obstacle/event pressure, power-ups, challenges and offer odds.
+- Four difficulty modes adjust speed, obstacle/event pressure, power-ups, challenges and the offer bar.
 - Ten absurd recruitment challenges with four choices each and no right answers.
-- Ten possible final market outcomes; score is only a light nudge.
-- Six humorous achievements, lifetime statistics, a collection profile, per-role bests and the latest 20 run outcomes.
+- Ten possible final market outcomes; the required score is the run's available loot plus a random percent.
+- Six humorous achievements, a dossier rank derived from collection, a collection profile, and 21 labeled combinations — nine scoring combos plus twelve label-only bizarre ones.
 - Visible fragment labels, short collection mnemonics, an in-run Knowledge Journal and full end-of-run definitions.
 - Procedural environment props transition within each era (including the 2026 office-to-AI-server-room shift).
-- Pause/resume, restart run from pause, return to the home screen from pause, journal access, event dialogs, player-controlled era interstitials, final results with expandable definitions, run-again and change-role actions.
-- `localStorage` persistence of role selection, high scores, lifetime statistics, discoveries, interview history and achievements; v1–v4 saves (including the previous product-name key) migrate forward.
+- Pause/resume, restart run from pause, return to the home screen from pause, journal access, event dialogs, player-controlled era interstitials, final results with a market verdict, shareable receipt links, run-again and home actions.
+- `localStorage` persistence of discoveries, achievements, completed interviews, a rejection streak and difficulty only; scores and run history are not saved. Older saves migrate their collection and achievements forward.
 - Fixed-timestep game loop (`requestAnimationFrame`), TypeScript strict mode, Vite, no runtime dependencies.
 
 Moving platforms, AI-generated vacancies, job-description parsing, CV import, multiplayer, online leaderboards, authentication and cloud sync remain out of scope.
@@ -129,7 +129,7 @@ src/
 │
 ├── career/                     # content layer: career profiles
 │   ├── CareerProfile.ts        # types
-│   └── careerData.ts           # 10 role definitions and contextual item pools
+│   └── careerData.ts           # the single software developer and starter-kit pool
 │
 ├── content/                    # content layer: pure data
 │   ├── collectibles.ts  knowledge.ts  knowledgeGraph.ts

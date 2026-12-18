@@ -24,9 +24,8 @@ export async function openApplication(page: Page): Promise<void> {
   await expect(page.locator('.marquee-title h1')).toHaveText('APPLICATION FORM');
 }
 
-export async function startRun(page: Page, careerIndex = 0): Promise<void> {
+export async function startRun(page: Page): Promise<void> {
   await openApplication(page);
-  await page.locator('.career-card').nth(careerIndex).click();
   await page.locator('.start-btn').click();
   await expect(page.locator('.vacancy-overlay')).toBeVisible();
   await page.locator('.vacancy-continue').click();

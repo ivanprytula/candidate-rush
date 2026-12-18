@@ -12,10 +12,15 @@ export interface GameOverData {
   careerName: string;
   score: number;
   maxScore: number;
+  /** Sum of collectible points the market placed in this run. */
+  lootScore: number;
+  /** 0–100 satirical reading of accumulated absurdity. */
+  absurdity: number;
+  rank: string;
+  frankenstack: string;
+  streak: number;
   breakdown: ScoreBreakdown;
   offer: OfferResult;
-  best: number;
-  isNewHigh: boolean;
   knowledge: KnowledgeCollection;
   statistics: {
     technologyCount: number;
@@ -34,6 +39,7 @@ export interface GameOverCallbacks {
   onChangeCareer: () => void;
   onProfile: () => void;
   onJournal: () => void;
+  onShare: () => void;
 }
 
 function esc(value: string): string {
@@ -76,13 +82,15 @@ export class GameOver {
       else if (target.dataset.act === 'menu') callbacks.onChangeCareer();
       else if (target.dataset.act === 'profile') callbacks.onProfile();
       else if (target.dataset.act === 'journal') callbacks.onJournal();
+      else if (target.dataset.act === 'share') callbacks.onShare();
     });
   }
 
   show(data: GameOverData): void {
     const { breakdown, offer } = data;
-    const chancePct = Math.round(offer.chance * 100);
     const career = esc(data.careerName);
+    const variance = data.lootScore > 0 ? Math.round((offer.threshold / data.lootScore - 1) * 100) : 0;
+    const clearancePct = Math.round(offer.clearance * 100);
 
     const rows: string[] = [];
     for (const category of SCORE_CATEGORIES) {
@@ -110,14 +118,11 @@ export class GameOver {
 
     const bannerClass = offer.offered ? 'offer' : 'reject';
     const headline = offer.endingLabel;
-    const sub = 'Your score nudged the odds. The market kept its veto.';
+    const sub = 'The bar was drawn after you finished. Nothing personal.';
 
     const reasonLabel = offer.offered ? 'HOW THIS HAPPENED' : 'THE REASON';
     const reasonText = offer.reason;
 
-    const bestHtml = data.isNewHigh
-      ? `<span class="new-high">NEW BEST</span>`
-      : '';
     const achievementsHtml =
       data.newlyUnlockedAchievements.length > 0
         ? `<div class="gameover-achievements">Achievement unlocked: ${data.newlyUnlockedAchievements.map(esc).join(' · ')}</div>`
@@ -172,12 +177,20 @@ export class GameOver {
               <span class="val">${formatScore(data.score)}</span>
               <span class="of">/ ${formatScore(data.maxScore)} possible</span>
             </div>
-            <div class="result-chance">Offer odds: <b>${chancePct}%</b> <span>— not a promise</span></div>
+            <div class="market-verdict">
+              <h2 class="group-label">Market verdict</h2>
+              <div class="verdict-rows">
+                <div><span>Required bar</span><b>${formatScore(offer.threshold)} <small>(market moved ${variance >= 0 ? '+' : ''}${variance}%)</small></b></div>
+                <div><span>Bar cleared</span><b>${clearancePct}%</b></div>
+                <div><span>Absurdity index</span><b>${Math.round(data.absurdity)}%</b></div>
+                <div><span>Frankenstack</span><b>${esc(data.frankenstack)}</b></div>
+                <div><span>Dossier</span><b>${esc(data.rank)} · ${data.streak} rejection${data.streak === 1 ? '' : 's'}</b></div>
+              </div>
+            </div>
             <div class="result-reason ${offer.offered ? 'offer-note' : ''}">
               <span class="reason-label">${reasonLabel}</span>
               <span class="reason-text">${esc(reasonText)}</span>
             </div>
-            <div class="result-best">Best for ${career}: <b>${formatScore(data.best)}</b> ${bestHtml}</div>
           </section>
           <section class="run-statistics">
             <h2 class="group-label">Run receipt</h2>
@@ -193,8 +206,9 @@ export class GameOver {
       <div class="gameover-actions">
         <button type="button" class="btn btn-primary" data-act="replay">Run again <span class="key">ENTER</span></button>
         <button type="button" class="btn" data-act="journal">Open journal</button>
-        <button type="button" class="btn" data-act="profile">Profile & history</button>
-        <button type="button" class="btn" data-act="menu">Change role</button>
+        <button type="button" class="btn" data-act="profile">Profile & journal</button>
+        <button type="button" class="btn" data-act="share">Share receipt</button>
+        <button type="button" class="btn" data-act="menu">Home</button>
       </div>`;
     showElement(this.el);
     this.cardEl.querySelector<HTMLElement>('.gameover-content')!.scrollTop = 0;

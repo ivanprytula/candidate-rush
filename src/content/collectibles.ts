@@ -43,7 +43,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'Python',
     category: 'language',
     rarity: 'common',
-    careers: ['backend', 'ai', 'ai-product', 'qa', 'data'],
+    careers: ['software-developer'],
     fragments: ['gil', 'asyncio', 'generators'],
   },
   {
@@ -51,7 +51,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'JavaScript',
     category: 'language',
     rarity: 'common',
-    careers: ['frontend', 'fullstack', 'qa'],
+    careers: ['software-developer'],
     fragments: ['event-loop', 'closures', 'promises'],
   },
   {
@@ -59,7 +59,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'TypeScript',
     category: 'language',
     rarity: 'common',
-    careers: ['frontend', 'fullstack', 'qa'],
+    careers: ['software-developer'],
     fragments: ['generics', 'structural-typing', 'type-inference'],
   },
   {
@@ -67,7 +67,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'CSS',
     category: 'language',
     rarity: 'common',
-    careers: ['frontend', 'ux'],
+    careers: ['software-developer'],
     fragments: ['flexbox', 'specificity', 'custom-properties'],
   },
   {
@@ -75,7 +75,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'SQL',
     category: 'language',
     rarity: 'common',
-    careers: ['backend', 'fullstack', 'data'],
+    careers: ['software-developer'],
     fragments: ['joins', 'indexes', 'acid'],
   },
   {
@@ -83,7 +83,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'React',
     category: 'framework',
     rarity: 'common',
-    careers: ['frontend', 'fullstack', 'ai-product', 'ux'],
+    careers: ['software-developer'],
     fragments: ['hooks', 'virtual-dom', 'reconciliation'],
   },
   {
@@ -91,7 +91,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'Django',
     category: 'framework',
     rarity: 'rare',
-    careers: ['backend'],
+    careers: ['software-developer'],
     fragments: ['orm', 'migrations', 'admin'],
   },
   {
@@ -99,7 +99,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'FastAPI',
     category: 'framework',
     rarity: 'rare',
-    careers: ['backend'],
+    careers: ['software-developer'],
     fragments: ['pydantic', 'dependency-injection', 'asgi'],
   },
   {
@@ -107,7 +107,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'Node.js',
     category: 'framework',
     rarity: 'common',
-    careers: ['fullstack', 'backend'],
+    careers: ['software-developer'],
     fragments: ['npm', 'streams', 'node-event-loop'],
   },
   {
@@ -115,7 +115,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'PostgreSQL',
     category: 'database',
     rarity: 'common',
-    careers: ['backend', 'fullstack'],
+    careers: ['software-developer'],
     fragments: ['mvcc', 'explain-plan', 'vacuum'],
   },
   {
@@ -123,7 +123,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'Redis',
     category: 'database',
     rarity: 'rare',
-    careers: ['backend', 'fullstack'],
+    careers: ['software-developer'],
     fragments: ['cache-aside', 'ttl', 'pub-sub'],
   },
   {
@@ -131,7 +131,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'Docker',
     category: 'tool',
     rarity: 'common',
-    careers: ['backend', 'platform', 'fullstack'],
+    careers: ['software-developer'],
     fragments: ['containers-vs-vms', 'images-layers', 'dockerfile'],
   },
   {
@@ -139,7 +139,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'Kubernetes',
     category: 'tool',
     rarity: 'rare',
-    careers: ['platform', 'backend'],
+    careers: ['software-developer'],
     fragments: ['pods', 'deployments', 'control-plane'],
   },
   {
@@ -147,7 +147,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'AWS',
     category: 'cloud',
     rarity: 'common',
-    careers: ['platform', 'backend'],
+    careers: ['software-developer'],
     fragments: ['iam', 's3', 'regions-azs'],
   },
   {
@@ -155,7 +155,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'Terraform',
     category: 'tool',
     rarity: 'rare',
-    careers: ['platform'],
+    careers: ['software-developer'],
     fragments: ['state', 'providers', 'plan-apply'],
   },
   {
@@ -163,7 +163,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'LLM',
     category: 'concept',
     rarity: 'common',
-    careers: ['ai', 'ai-product'],
+    careers: ['software-developer'],
     fragments: ['tokens', 'context-window', 'temperature'],
   },
   {
@@ -171,7 +171,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'RAG',
     category: 'concept',
     rarity: 'rare',
-    careers: ['ai', 'ai-product'],
+    careers: ['software-developer'],
     fragments: ['embeddings', 'vector-search', 'chunking'],
   },
   {
@@ -179,7 +179,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'MCP',
     category: 'concept',
     rarity: 'special',
-    careers: ['ai-product', 'ai'],
+    careers: ['software-developer'],
     fragments: ['tools-resources', 'transports', 'servers-clients'],
   },
   {
@@ -187,7 +187,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'PyTorch',
     category: 'framework',
     rarity: 'rare',
-    careers: ['ai'],
+    careers: ['software-developer'],
     fragments: ['tensors', 'autograd', 'training-loop'],
   },
   {
@@ -195,7 +195,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'System Design',
     category: 'skill',
     rarity: 'rare',
-    careers: ['backend', 'platform', 'fullstack'],
+    careers: ['software-developer'],
     fragments: ['load-balancing', 'caching', 'cap-theorem'],
   },
   {
@@ -203,7 +203,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'Communication',
     category: 'skill',
     rarity: 'common',
-    careers: ['backend', 'frontend', 'ai', 'ai-product', 'platform', 'fullstack', 'qa', 'ux', 'data', 'product'],
+    careers: ['software-developer'],
     fragments: ['active-listening', 'star-method', 'written-updates'],
   },
   {
@@ -211,7 +211,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'APIs',
     category: 'concept',
     rarity: 'common',
-    careers: ['fullstack', 'ai-product', 'backend'],
+    careers: ['software-developer'],
     fragments: ['rest', 'idempotency', 'rate-limiting'],
   },
   {
@@ -221,7 +221,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'rare',
     description: 'A document database that stores flexible, JSON-like records.',
     relatedIds: ['nodejs', 'python', 'microservices'],
-    careers: ['backend', 'fullstack'],
+    careers: ['software-developer'],
     fragments: ['documents', 'aggregation-pipeline', 'replica-sets'],
   },
   {
@@ -231,7 +231,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'common',
     description: 'Distributed version control for tracking and collaborating on code.',
     relatedIds: ['linux', 'docker'],
-    careers: ['backend', 'frontend', 'ai', 'ai-product', 'platform', 'fullstack', 'qa', 'data'],
+    careers: ['software-developer'],
     fragments: ['commits', 'branches', 'merge-conflicts'],
   },
   {
@@ -241,7 +241,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'common',
     description: 'A family of operating systems widely used on servers and developer machines.',
     relatedIds: ['docker', 'aws', 'kubernetes'],
-    careers: ['backend', 'platform', 'data'],
+    careers: ['software-developer'],
     fragments: ['processes', 'permissions', 'shell'],
   },
   {
@@ -251,7 +251,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'rare',
     description: 'An architecture that splits a system into independently deployable services.',
     relatedIds: ['apis', 'docker', 'kubernetes'],
-    careers: ['backend', 'platform', 'fullstack'],
+    careers: ['software-developer'],
     fragments: ['service-boundaries', 'service-discovery', 'distributed-failures'],
   },
   {
@@ -261,7 +261,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'rare',
     description: 'A framework for delegated authorization between applications.',
     relatedIds: ['apis', 'aws'],
-    careers: ['backend', 'frontend', 'fullstack', 'ai-product'],
+    careers: ['software-developer'],
     fragments: ['access-tokens', 'authorization-code', 'scopes'],
   },
   {
@@ -271,7 +271,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'special',
     description: 'Systems that use models and tools to pursue a goal over multiple steps.',
     relatedIds: ['llm', 'mcp', 'rag'],
-    careers: ['ai', 'ai-product'],
+    careers: ['software-developer'],
     fragments: ['tool-calling', 'agent-loops', 'guardrails'],
   },
   {
@@ -281,7 +281,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'rare',
     description: 'Systems that communicate by publishing and reacting to events.',
     relatedIds: ['microservices', 'redis', 'apis'],
-    careers: ['backend', 'platform', 'ai-product'],
+    careers: ['software-developer'],
     fragments: ['event-producers', 'event-consumers', 'delivery-semantics'],
   },
   {
@@ -291,7 +291,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'rare',
     description: 'A TypeScript-based framework for building structured web applications.',
     relatedIds: ['typescript', 'react', 'apis'],
-    careers: ['frontend', 'fullstack'],
+    careers: ['software-developer'],
     fragments: ['angular-components', 'change-detection', 'angular-di'],
   },
   {
@@ -301,7 +301,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'common',
     description: 'A collaborative interface design tool for wireframes, prototypes and design systems.',
     relatedIds: ['css', 'react', 'photoshop'],
-    careers: ['frontend', 'ux', 'product'],
+    careers: ['software-developer'],
     fragments: ['auto-layout', 'figma-components', 'design-tokens'],
   },
   {
@@ -311,7 +311,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'common',
     description: 'An image-editing tool used to create and refine digital graphics.',
     relatedIds: ['figma', 'css'],
-    careers: ['frontend', 'ux'],
+    careers: ['software-developer'],
     fragments: ['image-layers', 'layer-masks', 'smart-objects'],
   },
   {
@@ -321,7 +321,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'rare',
     description: 'A distributed event-streaming platform for high-volume, durable event pipelines.',
     relatedIds: ['event-driven', 'microservices', 'aws'],
-    careers: ['backend', 'platform', 'data'],
+    careers: ['software-developer'],
     fragments: ['topics-partitions', 'consumer-groups', 'kafka-offsets'],
   },
   {
@@ -331,7 +331,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'common',
     description: 'Automated integration, testing and delivery pipelines for software changes.',
     relatedIds: ['git', 'docker', 'kubernetes'],
-    careers: ['platform', 'qa', 'data'],
+    careers: ['software-developer'],
     fragments: ['continuous-integration', 'continuous-delivery', 'pipeline-gates'],
   },
   {
@@ -341,7 +341,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'rare',
     description: 'Five design principles intended to make object-oriented systems easier to maintain.',
     relatedIds: ['system-design', 'typescript', 'python'],
-    careers: ['backend', 'frontend', 'fullstack'],
+    careers: ['software-developer'],
     fragments: ['single-responsibility', 'open-closed', 'liskov-substitution'],
   },
   {
@@ -351,7 +351,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'rare',
     description: 'A compiled language designed for simple, efficient services and concurrent programs.',
     relatedIds: ['kafka', 'docker', 'microservices'],
-    careers: ['backend', 'platform', 'data'],
+    careers: ['software-developer'],
     fragments: ['goroutines', 'go-channels', 'go-interfaces'],
   },
   {
@@ -361,7 +361,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'special',
     description: 'A systems language focused on memory safety without a garbage collector.',
     relatedIds: ['go', 'linux', 'system-design'],
-    careers: ['backend', 'platform', 'ai'],
+    careers: ['software-developer'],
     fragments: ['rust-ownership', 'rust-borrowing', 'rust-lifetimes'],
   },
   {
@@ -371,7 +371,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'rare',
     description: 'Helping a group make decisions, coordinate work and move toward shared goals.',
     relatedIds: ['communication', 'ownership', 'product-management'],
-    careers: ['product'],
+    careers: ['software-developer'],
     fragments: ['delegation', 'decision-making', 'mentoring'],
   },
   {
@@ -381,7 +381,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'common',
     description: 'Following work through its consequences, including the awkward bits after launch.',
     relatedIds: ['communication', 'leadership', 'agile'],
-    careers: ['backend', 'qa', 'ux', 'data', 'product', 'ai-product'],
+    careers: ['software-developer'],
     fragments: ['accountability', 'follow-through', 'scope-creep'],
   },
   {
@@ -391,7 +391,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'common',
     description: 'An iterative approach to planning and delivery, sometimes mistaken for more meetings.',
     relatedIds: ['communication', 'ownership', 'product-management'],
-    careers: ['qa', 'ux', 'product', 'ai-product'],
+    careers: ['software-developer'],
     fragments: ['sprints', 'standups', 'retrospectives'],
   },
   {
@@ -401,7 +401,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'special',
     description: 'A promise that collaboration will produce more than the sum of its calendars.',
     relatedIds: ['communication', 'leadership', 'agile'],
-    careers: ['product'],
+    careers: ['software-developer'],
     fragments: ['alignment', 'leverage', 'synergy-math'],
   },
   {
@@ -411,7 +411,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'rare',
     description: 'A new idea, ideally more useful than the slide deck announcing it.',
     relatedIds: ['agents', 'figma', 'product-management'],
-    careers: ['ux', 'product', 'ai-product'],
+    careers: ['software-developer'],
     fragments: ['disruption', 'innovation-theater', 'thought-leadership'],
   },
   {
@@ -421,8 +421,41 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'common',
     description: 'Connecting user needs, business goals and delivery decisions into a product direction.',
     relatedIds: ['communication', 'leadership', 'figma'],
-    careers: ['product', 'ai-product'],
+    careers: ['software-developer'],
     fragments: ['product-roadmap', 'prioritization', 'stakeholder-alignment'],
+  },
+  {
+    id: 'feedback',
+    name: 'Feedback',
+    category: 'skill',
+    rarity: 'common',
+    mnemonic: 'Useful, occasionally',
+    description: 'Giving and receiving specific, actionable notes without turning them into a performance review.',
+    relatedIds: ['communication', 'ownership', 'leadership'],
+    careers: ['software-developer'],
+    fragments: ['feedback-loop', 'feedback-specificity', 'two-way-feedback'],
+  },
+  {
+    id: 'boundaries',
+    name: 'Boundaries',
+    category: 'skill',
+    rarity: 'rare',
+    mnemonic: 'This is not yours',
+    description: 'Knowing which requests are actually yours and which are someone else’s urgency.',
+    relatedIds: ['ownership', 'product-management', 'communication'],
+    careers: ['software-developer'],
+    fragments: ['scope-boundary', 'say-no', 'escalation-path'],
+  },
+  {
+    id: 'negotiation',
+    name: 'Negotiation',
+    category: 'skill',
+    rarity: 'rare',
+    mnemonic: 'Ask before accepting',
+    description: 'Naming a number before accepting the first one, and reading the room while doing it.',
+    relatedIds: ['communication', 'leadership', 'product-management'],
+    careers: ['software-developer'],
+    fragments: ['anchor', 'batna', 'compensation-band'],
   },
 ];
 
@@ -512,16 +545,7 @@ const COLLECTIBLE_DESCRIPTIONS: Record<string, string> = {
 };
 
 const CAREER_LABELS: Record<string, string> = {
-  backend: 'backend',
-  frontend: 'frontend',
-  ai: 'AI engineering',
-  'ai-product': 'AI product',
-  platform: 'platform',
-  fullstack: 'full-stack',
-  qa: 'quality assurance',
-  ux: 'design',
-  data: 'data engineering',
-  product: 'product management',
+  'software-developer': 'software development',
 };
 
 export const COLLECTIBLES: CollectibleDef[] = COLLECTIBLE_SEEDS.map((item) => ({

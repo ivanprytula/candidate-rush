@@ -16,7 +16,8 @@ export class AchievementSystem {
       let unlocked = false;
       switch (achievement.rule) {
         case 'overqualified-50':
-          unlocked = store.totalTechnologiesCollected >= 50;
+          // Derived from the collection we keep, not from aggregate run stats.
+          unlocked = store.discoveredTechnologies.length >= 30;
           break;
         case 'ai-survivor':
           unlocked = context.completed2026;

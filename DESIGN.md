@@ -159,14 +159,14 @@ The interface is square-edged and built from rectangular paper, files, status pl
 - **Secondary button:** Raised ink fill with a full border and pale copy; used for resume alternatives, navigation, and controls.
 - **Cabinet marquee:** Paper header with the Bowlby wordmark, edition line, and three era bulbs. Only the era currently on screen is lit.
 - **Attract billboard:** Slightly rotated paper advertisement mounted over the attract world. One absurd ad per era, with a rust kicker, display headline, serif fine print and an unpaid phone line.
-- **Career card:** Applicant ID card in a 5×2 grid: file code and best score on the top rule, a line role icon in the middle, name at the bottom. Selected cards invert to paper with a rust outline; no tagline is repeated from the file.
-- **Candidate file:** Paper panel containing the runner portrait, role name, one tagline, a market-read line, favored-tech chips with official marks, market-condition stamps, best score and a barcode footer. The submit action lives in the cabinet deck, not inside the file.
+- **Dossier rank:** A satirical title derived from discovered technologies, fragments and achievements. It replaces the old per-role best as the reason to return; progress shows on the file and in the player record.
+- **Candidate file:** A single paper panel containing the runner portrait, the developer name, one tagline, a market-read line, rank progress, starter-kit chips with official marks, market-condition stamps and a barcode footer. No archetype grid and no saved best score. The submit action lives in the cabinet deck, not inside the file.
 - **Market-condition stamp:** Four tactile radio labels (Casual, Realistic, Capitalism, AI Apocalypse); the selected stamp fills rust and its description prints beneath.
 - **Technology mark:** Official brand SVG on a light plate for branded collectibles; abstract concepts keep the category-colored monogram.
 - **HUD:** Ink rail with era/level, four labeled recruitment stages, a thin progress track, tabular arcade score, fragment shard, and temporary paper-slip toasts.
 - **Pause plate:** Dark native-game overlay with visible scenery, a stamped pause mark, resume, Journal, controls, restart, and home actions.
 - **Knowledge entry:** Paper index grouped by parent technology. Native disclosure rows reveal full definitions, related material, and references.
-- **Results ledger:** Outcome stamp, performance score, run receipt, score ledger, then a separate expandable knowledge section. Actions stay fixed while the ledger scrolls.
+- **Results ledger:** Outcome stamp, performance score, a market verdict (required bar, variance, bar clearance, absurdity index, Frankenstack, dossier rank, streak), run receipt, score ledger, then a separate expandable knowledge section. A share button copies a self-contained receipt link. Actions stay fixed while the ledger scrolls.
 - **Event and interview slips:** Paper surfaces with direct event/question headings, readable copy, and tactile response controls.
 
 ## Do's and Don'ts
@@ -174,11 +174,11 @@ The interface is square-edged and built from rectangular paper, files, status pl
 ### Do:
 - **Do** keep the 1998 → 2010 → 2026 story legible through scenery and era colors.
 - **Do** use the rust primary action for the main action and decision stamps.
-- **Do** keep roles as flavor and collectible-frequency context, not builds or employment gates.
+- **Do** keep the single runner's starter kit as collectible-frequency context, not a build or an employment gate.
 - **Do** keep long explanations in results and the Knowledge Journal.
 - **Do** preserve a visible game world behind pause and event overlays.
 - **Do** keep the attract world visible behind the title cabinet and let the era drive the bulbs and billboard.
-- **Do** give each career card one job: identify the role and its best score. The file carries the joke.
+- **Do** let the single file carry the joke: the dossier rank is the visible marker of progress, not a high score.
 
 ### Don't:
 - **Don't** turn the interface into an HR dashboard or a generic pixel-art template.
@@ -186,5 +186,5 @@ The interface is square-edged and built from rectangular paper, files, status pl
 - **Don't** add glow as a general-purpose accent or decorative interface gradients.
 - **Don't** imply that score, role, technology, or fragments guarantee an offer.
 - **Don't** place long definitions or dense notifications over active gameplay.
-- **Don't** repeat a role tagline or best score in both the roster and the file.
+- **Don't** resurrect a roster, per-role bests or a persistent run history; the market remembers what you learned, not what you scored.
 - **Don't** put a moving ticker at the bottom of the cabinet; the billboard and marquee carry the motion.

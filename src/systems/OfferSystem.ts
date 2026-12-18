@@ -4,8 +4,10 @@ import { clamp } from '../game/Collision';
 
 export interface OfferResult {
   offered: boolean;
-  /** Chance of a conventional job offer, shown as a deliberately unreliable estimate. */
-  chance: number;
+  /** Required score, sampled once per run from the loot the market placed. */
+  threshold: number;
+  /** Display-only estimate of how close the run came to the bar (0–1). */
+  clearance: number;
   endingId: string;
   endingLabel: string;
   reason: string;
@@ -14,37 +16,45 @@ export interface OfferResult {
 }
 
 /**
- * Technical score nudges the offer roll, but never guarantees an outcome.
- * Hidden absurdity and a small random modifier keep the market unpredictable.
+ * The job market sets a moving bar: the sum of every collectible available in
+ * this run, plus a random percentage. Difficulty shifts it; absurdity raises
+ * it. A high score is still no promise — the bar is drawn after you run.
  */
-export function computeOfferChance(
-  score: number,
-  maxScore: number,
-  hiddenModifier = 0,
+export function computeOfferThreshold(
+  availableLootScore: number,
+  rng: () => number = Math.random,
+  hiddenAbsurdity = 0,
+  difficultyAdjustment = 0,
 ): number {
-  const ratio = maxScore > 0 ? clamp(score / maxScore, 0, 1) : 0;
-  const raw = CONFIG.offer.baseChance + CONFIG.offer.scoreWeight * ratio + hiddenModifier;
-  return clamp(raw, CONFIG.offer.baseChance, CONFIG.offer.maxChance);
+  const { thresholdRandomMin, thresholdRandomMax, absurdityPerPoint, minThreshold } = CONFIG.offer;
+  const percent = thresholdRandomMin + rng() * (thresholdRandomMax - thresholdRandomMin);
+  const modifier = hiddenAbsurdity * absurdityPerPoint - difficultyAdjustment;
+  return Math.max(minThreshold, Math.round(availableLootScore * (1 + percent + modifier)));
 }
 
 export function evaluateEnding(
   score: number,
-  maxScore: number,
+  availableLootScore: number,
   rng: () => number = Math.random,
   hiddenAbsurdity = 0,
   difficultyAdjustment = 0,
 ): OfferResult {
-  const randomBias = (rng() - 0.5) * 0.12;
-  const absurdityBias = -Math.min(0.18, Math.max(0, hiddenAbsurdity) * 0.012);
-  const chance = computeOfferChance(score, maxScore, randomBias + absurdityBias + difficultyAdjustment);
-  const offered = rng() < chance;
+  const threshold = computeOfferThreshold(
+    availableLootScore,
+    rng,
+    hiddenAbsurdity,
+    difficultyAdjustment,
+  );
+  const offered = score >= threshold;
+  const clearance = threshold > 0 ? clamp(score / threshold, 0, 1) : 1;
   const endings = FINAL_ENDINGS.filter((ending) => ending.kind === (offered ? 'offer' : 'rejection'));
   const ending = endings[Math.min(endings.length - 1, Math.floor(rng() * endings.length))];
   const reason = ending.reasons[Math.min(ending.reasons.length - 1, Math.floor(rng() * ending.reasons.length))];
 
   return {
     offered: ending.kind === 'offer',
-    chance,
+    threshold,
+    clearance,
     endingId: ending.id,
     endingLabel: ending.label,
     reason,

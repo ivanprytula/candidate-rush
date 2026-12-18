@@ -17,7 +17,7 @@ function generate(levelIndex: number, profile: CareerProfile, seed: number) {
 
 describe('SpawnSystem', () => {
   it('is deterministic for a given seed', () => {
-    const profile = fullProfile('backend');
+    const profile = fullProfile('software-developer');
     const a = generate(2, profile, 42);
     const b = generate(2, profile, 42);
     expect(a.collectibles.map((c) => [c.def.id, c.x])).toEqual(b.collectibles.map((c) => [c.def.id, c.x]));
@@ -29,7 +29,7 @@ describe('SpawnSystem', () => {
   });
 
   it('produces different layouts for different seeds', () => {
-    const profile = fullProfile('backend');
+    const profile = fullProfile('software-developer');
     const a = generate(2, profile, 1);
     const b = generate(2, profile, 2);
     const sig = (r: ReturnType<typeof generate>) => JSON.stringify(r.collectibles.map((c) => [c.def.id, Math.round(c.x)]));
@@ -37,8 +37,8 @@ describe('SpawnSystem', () => {
   });
 
   it('biases toward role context without guaranteeing any item', () => {
-    const profile = fullProfile('backend');
-    const contextual = new Set(getCareer('backend').contextCollectibles);
+    const profile = fullProfile('software-developer');
+    const contextual = new Set(getCareer('software-developer').contextCollectibles);
     let contextualCount = 0;
     let totalCount = 0;
     for (let seed = 1; seed <= 30; seed++) {
@@ -54,7 +54,7 @@ describe('SpawnSystem', () => {
 
   it('places power-ups in safe, in-bounds locations', () => {
     for (const [levelIndex, level] of LEVELS.entries()) {
-      const result = generate(levelIndex, fullProfile('backend'), 42);
+      const result = generate(levelIndex, fullProfile('software-developer'), 42);
       expect(result.powerUps.length, level.id).toBeGreaterThan(0);
       for (const powerUp of result.powerUps) {
         expect(powerUp.x).toBeGreaterThanOrEqual(CONFIG.spawn.firstX);
@@ -75,7 +75,7 @@ describe('SpawnSystem', () => {
   });
 
   it('scales optional challenge pickups by difficulty and avoids completed questions', () => {
-    const profile = fullProfile('ai');
+    const profile = fullProfile('software-developer');
     for (const [index, level] of LEVELS.entries()) {
       const casual = new SpawnSystem(mulberry32(44 + index)).generate(level, profile, {
         difficultyId: 'casual',
@@ -103,7 +103,7 @@ describe('SpawnSystem', () => {
 
   it('makes AI hazards and absurd requirements more common in their themed modes', () => {
     const level = LEVELS[2];
-    const profile = fullProfile('platform');
+    const profile = fullProfile('software-developer');
     let aiHazards = 0;
     let capitalismRequirements = 0;
     for (let seed = 1; seed <= 30; seed++) {
@@ -125,7 +125,7 @@ describe('SpawnSystem', () => {
   it('places every entity inside the level bounds', () => {
     for (const [levelIndex, level] of LEVELS.entries()) {
       for (const seed of [1, 2, 3, 99, 12345]) {
-        const result = generate(levelIndex, fullProfile('backend'), seed);
+        const result = generate(levelIndex, fullProfile('software-developer'), seed);
         const endX = level.length - CONFIG.spawn.endMargin;
         for (const c of result.collectibles) {
           expect(c.centerX).toBeGreaterThanOrEqual(CONFIG.spawn.firstX - 1);
@@ -148,7 +148,7 @@ describe('SpawnSystem', () => {
     const clearance = CONFIG.spawn.milestoneClearance;
     for (const [levelIndex, level] of LEVELS.entries()) {
       for (const seed of [7, 8, 9]) {
-        const result = generate(levelIndex, fullProfile('fullstack'), seed);
+        const result = generate(levelIndex, fullProfile('software-developer'), seed);
         for (const x of [...result.obstacles.map((o) => o.x), ...result.collectibles.map((c) => c.centerX)]) {
           for (const m of level.milestones) {
             const inside = x > m.x - clearance && x < m.x + clearance;
@@ -162,7 +162,7 @@ describe('SpawnSystem', () => {
   it('leaves enough room to land between consecutive obstacles', () => {
     for (const [levelIndex, level] of LEVELS.entries()) {
       for (const seed of [1, 2, 3, 4, 5]) {
-        const result = generate(levelIndex, fullProfile('platform'), seed);
+        const result = generate(levelIndex, fullProfile('software-developer'), seed);
         const minGap = level.speed * CONFIG.spawn.obstacleGapMinSeconds - 1;
         for (let i = 1; i < result.obstacles.length; i++) {
           expect(result.obstacles[i].x - result.obstacles[i - 1].x).toBeGreaterThanOrEqual(minGap);
@@ -173,7 +173,7 @@ describe('SpawnSystem', () => {
 
   it('creates a milestone entity per configured milestone', () => {
     for (const [levelIndex, level] of LEVELS.entries()) {
-      const result = generate(levelIndex, fullProfile('ai'), 5);
+      const result = generate(levelIndex, fullProfile('software-developer'), 5);
       expect(result.milestones.map((m) => m.x)).toEqual(level.milestones.map((m) => m.x));
       expect(result.milestones.map((m) => m.label)).toEqual(level.milestones.map((m) => m.label));
     }
@@ -182,7 +182,7 @@ describe('SpawnSystem', () => {
   it('caps event obstacles and only spawns ids from the level pool', () => {
     for (const [levelIndex, level] of LEVELS.entries()) {
       for (const seed of [1, 3, 5, 7, 11, 13, 17, 19]) {
-        const result = generate(levelIndex, fullProfile('ai-product'), seed);
+        const result = generate(levelIndex, fullProfile('software-developer'), seed);
         const events = result.obstacles.filter((o) => o.def.kind === 'event');
         expect(events.length).toBeLessThanOrEqual(level.maxEvents);
         for (const o of result.obstacles) expect(level.obstaclePool).toContain(o.def.id);
@@ -206,7 +206,7 @@ describe('SpawnSystem', () => {
   });
 
   it('sums maximum achievable points across the whole run', () => {
-    const profile = fullProfile('backend');
+    const profile = fullProfile('software-developer');
     let total = 0;
     for (let i = 0; i < LEVELS.length; i++) total += generate(i, profile, 100 + i).maxScore;
     // A run should be worth a few hundred points, with milestones a modest share.
@@ -215,8 +215,8 @@ describe('SpawnSystem', () => {
   });
 
   it('biases collectibles toward the selected role context', () => {
-    const career = getCareer('backend');
-    const profile: CareerProfile = { careerId: 'backend' };
+    const career = getCareer('software-developer');
+    const profile: CareerProfile = { careerId: 'software-developer' };
     const contextual = new Set(career.contextCollectibles);
     let contextualCount = 0;
     let totalCount = 0;
@@ -233,8 +233,8 @@ describe('SpawnSystem', () => {
   });
 
   it('can spawn items outside the selected role context', () => {
-    const career = getCareer('frontend');
-    const profile: CareerProfile = { careerId: 'frontend' };
+    const career = getCareer('software-developer');
+    const profile: CareerProfile = { careerId: 'software-developer' };
     const contextual = new Set(career.contextCollectibles);
     let sawWildcard = false;
     for (let seed = 1; seed <= 15 && !sawWildcard; seed++) {

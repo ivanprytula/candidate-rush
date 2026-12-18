@@ -17,10 +17,12 @@ describe('VacancySystem', () => {
     }
   });
 
-  it('keeps the absurd vacancy copy tied to company context, not collected skills', () => {
-    const backend = generateVacancy(getCareer('backend'), mulberry32(2));
-    const product = generateVacancy(getCareer('product'), mulberry32(2));
-    expect(backend.absurdRequirement).toBe(product.absurdRequirement);
-    expect(backend.title).not.toBe(product.title);
+  it('keeps the absurd copy tied to the posting, not collected skills', () => {
+    const a = generateVacancy(getCareer('software-developer'), mulberry32(2));
+    const b = generateVacancy(getCareer('software-developer'), mulberry32(2));
+    expect(a).toEqual(b);
+    expect(a.title).toContain(CAREERS[0].name);
+    expect(a.absurdRequirement.length).toBeGreaterThan(10);
+    expect(a).not.toHaveProperty('requiredSkills');
   });
 });

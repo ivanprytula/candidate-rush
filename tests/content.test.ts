@@ -103,11 +103,11 @@ describe('content integrity', () => {
     expect(CONFIG.spawn.highCollectibleChance).toBeLessThan(0.5);
   });
 
-  it('every collectible is used by at least one career and references real careers', () => {
+  it('every collectible belongs to the single developer and references a real career', () => {
     const referenced = new Set<string>();
     for (const c of COLLECTIBLES) {
-      expect(c.careers.length).toBeGreaterThan(0);
-      for (const careerId of c.careers) expect(CAREER_BY_ID[careerId], `${c.id} -> ${careerId}`).toBeDefined();
+      expect(c.careers).toEqual(['software-developer']);
+      for (const careerId of c.careers) expect(CAREER_BY_ID[careerId]).toBeDefined();
     }
     for (const career of CAREERS) {
       expect(career.contextCollectibles.length).toBeGreaterThanOrEqual(4);
@@ -117,21 +117,18 @@ describe('content integrity', () => {
         referenced.add(id);
       }
     }
-    for (const c of COLLECTIBLES) expect(referenced.has(c.id), `${c.id} not in any career`).toBe(true);
+    // A curated starter kit; everything else still spawns as a wildcard.
+    expect(referenced.size).toBeLessThan(COLLECTIBLES.length);
   });
 
-  it('career roles provide contextual pools without required builds', () => {
-    expect(CAREERS).toHaveLength(10);
-    expect(new Set(CAREERS.map((c) => c.id)).size).toBe(CAREERS.length);
-    for (const career of CAREERS) {
-      expect(career.name.length).toBeGreaterThan(0);
-      expect(career.tagline.length).toBeGreaterThan(10);
-      expect(career.contextCollectibles.length).toBeGreaterThan(0);
-    }
-    expect(CAREER_BY_ID.qa).toBeDefined();
-    expect(CAREER_BY_ID.ux).toBeDefined();
-    expect(CAREER_BY_ID.data).toBeDefined();
-    expect(CAREER_BY_ID.product).toBeDefined();
+  it('ships one selectable software developer', () => {
+    expect(CAREERS).toHaveLength(1);
+    expect(CAREERS[0].id).toBe('software-developer');
+    expect(CAREERS[0].name).toBe('Software Developer');
+    expect(CAREERS[0].tagline.length).toBeGreaterThan(10);
+    expect(CAREERS[0].contextCollectibles).toContain('feedback');
+    expect(CAREERS[0].contextCollectibles).toContain('boundaries');
+    expect(CAREERS[0].contextCollectibles).toContain('negotiation');
   });
 
   it('obstacle definitions are valid', () => {
