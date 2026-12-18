@@ -1,70 +1,104 @@
-import { ALL_COLLECTIBLE_IDS } from '../content/collectibles';
 import type { CareerDef } from './CareerProfile';
 
-/** The seven playable career directions. The last one is mostly for humour. */
+/** Roles add context and spawn weighting; they do not prescribe a build. */
 export const CAREERS: CareerDef[] = [
   {
     id: 'backend',
-    name: 'Backend Engineer',
-    tagline: 'You keep the lights on and the queries indexed.',
-    required: ['python', 'django', 'postgresql', 'redis'],
-    optional: ['fastapi', 'docker', 'sql', 'system-design', 'communication', 'mongodb', 'microservices', 'event-driven', 'git'],
+    name: 'Backend Developer',
+    tagline: 'Keeps the lights on, then gets paged for the lights.',
+    contextCollectibles: [
+      'python', 'django', 'postgresql', 'redis', 'fastapi', 'sql', 'docker',
+      'system-design', 'solid', 'go', 'rust', 'communication', 'mongodb', 'microservices', 'event-driven', 'git',
+    ],
   },
   {
     id: 'frontend',
-    name: 'Frontend Engineer',
-    tagline: 'Pixel-perfect. Framework-agnostic. Slightly tired.',
-    required: ['javascript', 'typescript', 'react', 'css'],
-    optional: ['apis', 'system-design', 'communication', 'oauth2', 'git'],
+    name: 'Frontend Developer',
+    tagline: 'Turns “make it pop” into three responsive breakpoints.',
+    contextCollectibles: [
+      'javascript', 'typescript', 'react', 'css', 'angular', 'figma', 'photoshop',
+      'apis', 'oauth2', 'git', 'communication',
+    ],
+  },
+  {
+    id: 'fullstack',
+    name: 'Full-Stack Developer',
+    tagline: 'One person, two stacks, fourteen Slack channels.',
+    contextCollectibles: [
+      'typescript', 'react', 'nodejs', 'postgresql', 'docker', 'sql', 'apis',
+      'mongodb', 'oauth2', 'git', 'communication',
+    ],
   },
   {
     id: 'ai',
     name: 'AI Engineer',
     tagline: 'Half researcher, half prompt plumber, fully powered by GPUs.',
-    required: ['python', 'pytorch', 'llm', 'rag'],
-    optional: ['mcp', 'docker', 'apis', 'communication', 'agents', 'git'],
+    contextCollectibles: [
+      'python', 'pytorch', 'llm', 'rag', 'mcp', 'agents', 'rust', 'docker', 'apis', 'git',
+    ],
   },
   {
     id: 'ai-product',
     name: 'AI Product Engineer',
-    tagline: 'Half engineer, half PM, fully in meetings.',
-    required: ['python', 'react', 'mcp', 'llm'],
-    optional: ['rag', 'apis', 'system-design', 'communication', 'agents', 'oauth2'],
+    tagline: 'Ships the demo before the model has finished thinking.',
+    contextCollectibles: [
+      'python', 'react', 'mcp', 'llm', 'rag', 'apis', 'agents', 'oauth2',
+      'communication', 'product-management',
+    ],
   },
   {
     id: 'platform',
-    name: 'Platform Engineer',
-    tagline: 'You automate the thing that automates the thing.',
-    required: ['aws', 'kubernetes', 'terraform'],
-    optional: ['docker', 'system-design', 'communication', 'linux', 'microservices', 'event-driven', 'git'],
+    name: 'DevOps / Platform Engineer',
+    tagline: 'Automates the thing that automates the thing.',
+    contextCollectibles: [
+      'aws', 'kubernetes', 'terraform', 'docker', 'system-design', 'linux', 'go', 'rust',
+      'microservices', 'event-driven', 'git', 'cicd',
+    ],
   },
   {
-    id: 'fullstack',
-    name: 'Full-Stack Engineer',
-    tagline: 'Frontend, backend and everything in between — mostly emails.',
-    required: ['typescript', 'react', 'nodejs', 'postgresql'],
-    optional: ['docker', 'sql', 'system-design', 'apis', 'communication', 'mongodb', 'oauth2', 'git'],
+    id: 'qa',
+    name: 'QA Engineer',
+    tagline: 'Finds the bug, then gets asked if it reproduces in production.',
+    contextCollectibles: [
+      'python', 'javascript', 'typescript', 'git', 'docker', 'cicd',
+      'communication', 'ownership', 'agile',
+    ],
   },
   {
-    id: 'unicorn',
-    name: 'Unicorn Engineer',
-    tagline: "They want everything. Joke's on them — you're collecting it all.",
-    required: ALL_COLLECTIBLE_IDS,
-    optional: [],
+    id: 'ux',
+    name: 'UI/UX Designer',
+    tagline: 'Makes it intuitive after five stakeholders add one more button.',
+    contextCollectibles: [
+      'figma', 'photoshop', 'css', 'react', 'communication', 'ownership',
+      'agile', 'innovation',
+    ],
+  },
+  {
+    id: 'data',
+    name: 'Data Engineer',
+    tagline: 'Moves data from “somewhere” to “why is the dashboard red?”',
+    contextCollectibles: [
+      'python', 'sql', 'postgresql', 'mongodb', 'kafka', 'aws', 'terraform',
+      'system-design', 'ownership',
+    ],
+  },
+  {
+    id: 'product',
+    name: 'Product Manager',
+    tagline: 'Aligns everyone on a roadmap that changes after the meeting.',
+    contextCollectibles: [
+      'product-management', 'communication', 'leadership', 'ownership',
+      'agile', 'synergy', 'innovation', 'figma',
+    ],
   },
 ];
 
 export const CAREER_BY_ID: Record<string, CareerDef> = Object.fromEntries(
-  CAREERS.map((c) => [c.id, c]),
+  CAREERS.map((career) => [career.id, career]),
 );
 
 export function getCareer(id: string): CareerDef {
   const def = CAREER_BY_ID[id];
   if (!def) throw new Error(`Unknown career: ${id}`);
   return def;
-}
-
-/** Preferred ids for a career when the player hasn't customised anything. */
-export function defaultPreferredIds(career: CareerDef): string[] {
-  return [...career.required, ...career.optional];
 }

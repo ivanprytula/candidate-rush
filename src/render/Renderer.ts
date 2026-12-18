@@ -1,9 +1,10 @@
 import { CONFIG } from '../config';
 import type { CollectibleDef } from '../content/collectibles';
+import type { FragmentDef } from '../content/knowledge';
 import type { ObstacleDef } from '../content/obstacles';
-import { POWER_UPS, type PowerUpType } from '../content/powerUps';
+import type { PowerUpType } from '../content/powerUps';
 import { getPalette, TECH_COLORS } from './Palette';
-import { drawPillText, roundedRectPath, type SpriteRegistry } from './Sprite';
+import { drawPillText, type SpriteRegistry } from './Sprite';
 
 /** What the player looks like this frame. */
 export interface PlayerVisual {
@@ -17,13 +18,14 @@ export interface PlayerVisual {
   flash: boolean;
 }
 
-const DARK = '#101421';
-const SKIN = '#ffd9b3';
-const HAIR = '#3f2a1d';
-const SHIRT = '#38bdf8';
-const TIE = '#ef4444';
-const PANTS = '#1e40af';
-const SHOE = '#e2e8f0';
+const DARK = '#1d2822';
+const SKIN = '#e2ae78';
+const HAIR = '#49372b';
+const SHIRT = '#526b5b';
+const SHIRT_LIGHT = '#e7ddc1';
+const TIE = '#bd5b49';
+const PANTS = '#344b43';
+const SHOE = '#e8dfc7';
 
 /**
  * Low-level canvas drawing for the world: parallax backdrop, ground, entities
@@ -58,7 +60,7 @@ export class Renderer {
 
   // ── Backdrop ─────────────────────────────────────────────────────────
 
-  drawBackdrop(paletteId: string, cameraX: number, time: number): void {
+  drawBackdrop(paletteId: string, cameraX: number, time: number, progress = 0): void {
     const palette = getPalette(paletteId);
     const ctx = this.ctx;
     const horizon = CONFIG.groundY + 12;
@@ -108,6 +110,115 @@ export class Renderer {
       2,
       time,
     );
+    this.drawEnvironmentTransition(paletteId, cameraX, progress, time);
+  }
+
+  private drawEnvironmentTransition(
+    paletteId: string,
+    cameraX: number,
+    progress: number,
+    time: number,
+  ): void {
+    const ctx = this.ctx;
+    const spacing = 300;
+    const offset = ((cameraX * 0.62) % spacing + spacing) % spacing;
+    const startX = -offset - spacing;
+    const alpha = Math.max(0, Math.min(1, progress));
+
+    for (let x = startX; x < this.width + spacing; x += spacing) {
+      ctx.save();
+      if (paletteId === '1998') {
+        // A squat beige CRT and dot-matrix printer give this era its silhouette.
+        ctx.globalAlpha = 0.54 * (1 - alpha);
+        ctx.fillStyle = '#4d3b31';
+        ctx.fillRect(x + 50, 280, 76, 61);
+        ctx.fillStyle = '#d5bd8d';
+        ctx.fillRect(x + 54, 276, 68, 51);
+        ctx.fillStyle = '#263a32';
+        ctx.fillRect(x + 61, 283, 54, 34);
+        ctx.fillStyle = '#a8c170';
+        ctx.fillRect(x + 66, 289, 22, 2);
+        ctx.fillRect(x + 66, 296, 35, 2);
+        ctx.fillRect(x + 66, 303, 28, 2);
+        ctx.fillStyle = '#d5bd8d';
+        ctx.fillRect(x + 81, 327, 16, 8);
+        ctx.fillRect(x + 68, 335, 42, 4);
+        // Printer paper rises out of the tray as the portals begin to appear.
+        ctx.globalAlpha = 0.2 + alpha * 0.36;
+        ctx.fillStyle = '#d9c99f';
+        ctx.fillRect(x + 135, 312, 43, 52);
+        ctx.fillStyle = '#9b5b3e';
+        for (let row = 0; row < 4; row++) ctx.fillRect(x + 141, 320 + row * 8, 28, 2);
+        ctx.fillRect(x + 129, 357, 55, 7);
+      } else if (paletteId === '2010') {
+        // Glass office partitions and portal windows replace the desktop tower.
+        ctx.globalAlpha = 0.4 * (1 - alpha);
+        ctx.fillStyle = '#304448';
+        ctx.fillRect(x + 25, 255, 112, 108);
+        ctx.fillStyle = '#b5c9b8';
+        ctx.fillRect(x + 31, 263, 44, 75);
+        ctx.fillStyle = '#799b9c';
+        ctx.fillRect(x + 81, 263, 48, 75);
+        ctx.fillStyle = '#e6e0c8';
+        ctx.fillRect(x + 37, 272, 32, 4);
+        ctx.fillRect(x + 37, 283, 23, 3);
+        ctx.fillRect(x + 37, 294, 28, 3);
+        ctx.fillStyle = '#a8c170';
+        ctx.fillRect(x + 85, 273, 35, 7);
+        ctx.fillStyle = '#bd5b49';
+        ctx.fillRect(x + 85, 287, 29, 7);
+        ctx.fillStyle = '#e6e0c8';
+        ctx.fillRect(x + 85, 302, 38, 3);
+        // Little inbox windows multiply late in the level.
+        ctx.globalAlpha = 0.18 + alpha * 0.34;
+        ctx.fillStyle = '#d8dfc7';
+        for (let row = 0; row < 3; row++) {
+          for (let column = 0; column < 4; column++) {
+            ctx.fillRect(x + 154 + column * 25, 291 + row * 15, 17, 7);
+          }
+        }
+      } else {
+        // The office furniture recedes; server racks and scoreless status lights take over.
+        ctx.globalAlpha = 0.36 * (1 - alpha);
+        ctx.fillStyle = '#24283a';
+        ctx.fillRect(x + 20, 326, 126, 9);
+        ctx.fillRect(x + 39, 335, 7, 29);
+        ctx.fillRect(x + 120, 335, 7, 29);
+        ctx.fillRect(x + 61, 282, 50, 39);
+        ctx.fillStyle = '#8b8b79';
+        ctx.fillRect(x + 67, 288, 38, 25);
+
+        ctx.globalAlpha = 0.2 + alpha * 0.5;
+        ctx.fillStyle = '#171d2d';
+        ctx.fillRect(x + 165, 230, 54, 134);
+        ctx.fillRect(x + 226, 251, 49, 113);
+        ctx.strokeStyle = '#d0cc91';
+        ctx.lineWidth = 2;
+        for (let row = 0; row < 5; row++) {
+          const y = 239 + row * 23;
+          ctx.strokeRect(x + 171, y, 41, 16);
+          ctx.fillStyle = Math.sin(time * 3.5 + row + x) > -0.25 ? '#b9cf6c' : '#c36a52';
+          ctx.fillRect(x + 200, y + 6, 5, 5);
+          ctx.fillStyle = '#252b39';
+          ctx.fillRect(x + 233, y + 4, 33, 2);
+          ctx.fillRect(x + 233, y + 10, 24, 2);
+        }
+        ctx.globalAlpha = 0.24 * alpha;
+        ctx.fillStyle = '#c35b49';
+        ctx.fillRect(x + 181, 220, 22, 7);
+        ctx.fillStyle = '#b9cf6c';
+        ctx.fillRect(x + 245, 242, 14, 6);
+      }
+      ctx.restore();
+    }
+
+    if (paletteId === '2026' && alpha > 0) {
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.045;
+      ctx.fillStyle = '#cf7656';
+      ctx.fillRect(0, 0, this.width, CONFIG.groundY);
+      ctx.restore();
+    }
   }
 
   drawGround(paletteId: string, cameraX: number): void {
@@ -213,69 +324,406 @@ export class Renderer {
     const ctx = this.ctx;
     const bob = Math.sin(time * 3 + x * 0.015) * 3.5;
     const color = TECH_COLORS[def.category];
+    const mark = this.collectibleMark(def.id, def.name);
     const drawn = this.sprites.draw(`tech-${def.category}`, ctx, x, y + bob, w, h, time);
     if (!drawn) {
       ctx.fillStyle = color;
       ctx.fillRect(x + 6, y + bob + 6, w - 12, h - 12);
     }
-    const label = def.rarity === 'special' ? `★ ${def.name}` : def.name;
+    ctx.save();
+    ctx.fillStyle = '#17221e';
+    ctx.font = `900 ${Math.max(7, Math.floor(Math.min(w, h) * 0.25))}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(mark, Math.round(x + w / 2), Math.round(y + bob + h / 2));
+    ctx.restore();
+
+    const label = def.rarity === 'special' ? `SPECIAL · ${def.name}` : def.name;
     drawPillText(ctx, label, x + w / 2, y + bob - 13, {
-      color,
-      size: 11,
-      bg: 'rgba(8,10,20,0.72)',
+      color: '#f3e5bf',
+      size: 10,
+      bg: 'rgba(23,28,25,0.88)',
     });
   }
 
-  drawFragment(x: number, y: number, size: number, time: number): void {
+  private collectibleMark(id: string, name: string): string {
+    const marks: Record<string, string> = {
+      python: 'PY',
+      javascript: 'JS',
+      typescript: 'TS',
+      postgresql: 'PG',
+      docker: 'DK',
+      kubernetes: 'K8',
+    };
+    return marks[id] ?? name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase();
+  }
+
+  drawFragment(def: FragmentDef, x: number, y: number, size: number, time: number): void {
     const bob = Math.sin(time * 5 + x * 0.05) * 2.5;
     const pulse = 0.86 + Math.sin(time * 6 + x * 0.03) * 0.14;
     const s = size * pulse;
-    const drawn = this.sprites.draw(
-      'fragment',
-      this.ctx,
-      x + (size - s) / 2,
-      y + (size - s) / 2 + bob,
-      s,
-      s,
-      time,
-    );
-    if (!drawn) {
-      this.ctx.fillStyle = '#ffe066';
-      this.ctx.fillRect(x, y + bob, size, size);
+    const ctx = this.ctx;
+    const ix = Math.round(x + (size - s) / 2);
+    const iy = Math.round(y + (size - s) / 2 + bob);
+    const cut = Math.max(3, Math.round(s * 0.24));
+    // A clipped filing tab: a shard of useful detail from the technology item.
+    ctx.fillStyle = '#282a20';
+    ctx.fillRect(ix - 1, iy - 1, s + 2, s + 2);
+    ctx.fillStyle = '#e9c66c';
+    ctx.beginPath();
+    ctx.moveTo(ix, iy);
+    ctx.lineTo(ix + s - cut, iy);
+    ctx.lineTo(ix + s, iy + cut);
+    ctx.lineTo(ix + s, iy + s);
+    ctx.lineTo(ix, iy + s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#8d693e';
+    ctx.fillRect(ix + 3, iy + Math.round(s * 0.38), Math.max(4, s - 8), 2);
+    ctx.fillRect(ix + 3, iy + Math.round(s * 0.62), Math.max(3, s - 11), 2);
+
+    const title = def.name.split(/\s+[—–-]\s+/, 1)[0].trim();
+    const lines: string[] = [];
+    let line = '';
+    for (const word of title.split(/\s+/)) {
+      if (line && `${line} ${word}`.length > 12) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = line ? `${line} ${word}` : word;
+      }
     }
+    if (line) lines.push(line);
+    const truncated = lines.length > 2;
+    const visibleLines = lines.slice(0, 2);
+    if (truncated && visibleLines.length === 2) {
+      const last = visibleLines[1];
+      visibleLines[1] = `${last.slice(0, Math.max(1, 11 - (last.length > 11 ? 1 : 0)))}…`;
+    }
+    const label = visibleLines.join('\n');
+    const labelCenterY = y + bob - (visibleLines.length > 1 ? 19 : 14);
+    drawPillText(this.ctx, label, x + size / 2, labelCenterY, {
+      color: '#fff2b3',
+      size: 9,
+      padX: 4,
+      bg: 'rgba(23,28,25,0.92)',
+    });
+  }
+
+  drawChallengePickup(x: number, y: number, size: number, time: number): void {
+    const ctx = this.ctx;
+    const bob = Math.sin(time * 5 + x * 0.03) * 3;
+    ctx.save();
+    ctx.translate(x + size / 2, y + size / 2 + bob);
+    ctx.rotate(Math.sin(time * 2 + x * 0.01) * 0.045);
+    ctx.fillStyle = '#342a20';
+    ctx.fillRect(-size / 2 - 2, -size / 2 - 2, size + 4, size + 4);
+    ctx.fillStyle = '#e5c46e';
+    ctx.fillRect(-size / 2, -size / 2, size, size);
+    ctx.fillStyle = '#bd5b49';
+    ctx.fillRect(-size / 2 + 5, -size / 2 + 5, size - 10, 4);
+    ctx.fillStyle = '#f8edcc';
+    ctx.fillRect(-size / 2 + 5, -size / 2 + 12, size - 10, size - 17);
+    ctx.strokeStyle = '#342a20';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-size / 2 + 5, -size / 2 + 12, size - 10, size - 17);
+    ctx.fillStyle = '#bd5b49';
+    ctx.font = '900 15px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('?', 0, 4);
+    ctx.restore();
   }
 
   drawPowerUp(type: PowerUpType, x: number, y: number, size: number, time: number): void {
     const ctx = this.ctx;
-    const def = POWER_UPS[type];
     const bob = Math.sin(time * 4 + x * 0.02) * 3;
+    const px = Math.round(x);
+    const py = Math.round(y + bob);
     ctx.save();
-    ctx.shadowColor = def.color;
-    ctx.shadowBlur = 14;
-    ctx.fillStyle = '#0b1020';
-    ctx.beginPath();
-    ctx.arc(x + size / 2, y + size / 2 + bob, size / 2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = def.color;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = def.color;
-    ctx.font = 'bold 13px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(type === 'coffee' ? 'C' : type === 'seniority' ? 'S' : 'R', x + size / 2, y + size / 2 + bob);
+    ctx.fillStyle = '#202923';
+    ctx.fillRect(px - 2, py - 2, size + 4, size + 4);
+    ctx.fillStyle = type === 'coffee' ? '#d29a55' : type === 'seniority' ? '#b5c276' : '#829b91';
+    ctx.fillRect(px, py, size, size);
+
+    if (type === 'coffee') {
+      // Coffee cup and a brief puff of steam.
+      ctx.fillStyle = '#f1e4c2';
+      ctx.fillRect(px + 5, py + 8, size - 11, size - 12);
+      ctx.fillRect(px + 4, py + 7, size - 9, 3);
+      ctx.strokeStyle = '#f1e4c2';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px + size - 8, py + 11, 5, 6);
+      ctx.fillStyle = '#80533a';
+      ctx.fillRect(px + 8, py + 12, size - 17, 3);
+      ctx.fillStyle = '#f1e4c2';
+      ctx.fillRect(px + 8, py + 3, 2, 3);
+      ctx.fillRect(px + 15, py + 1, 2, 5);
+    } else if (type === 'seniority') {
+      // A tiny title badge: status granted, practical value disputed.
+      ctx.fillStyle = '#334432';
+      ctx.fillRect(px + 5, py + 5, size - 10, size - 10);
+      ctx.fillStyle = '#e6d49b';
+      ctx.fillRect(px + 9, py + 8, size - 18, 3);
+      ctx.fillRect(px + 7, py + 14, size - 14, 3);
+      ctx.fillStyle = '#bd5b49';
+      ctx.fillRect(px + size / 2 - 2, py + size - 7, 4, 6);
+    } else {
+      // A referral slip with a clipped corner and a stamped arrow.
+      ctx.fillStyle = '#f0e5c7';
+      ctx.fillRect(px + 5, py + 4, size - 10, size - 8);
+      ctx.fillStyle = '#718375';
+      ctx.fillRect(px + 8, py + 8, size - 16, 2);
+      ctx.fillRect(px + 8, py + 13, size - 19, 2);
+      ctx.fillStyle = '#bd5b49';
+      ctx.fillRect(px + size - 11, py + size - 10, 4, 4);
+    }
     ctx.restore();
   }
 
   drawObstacle(def: ObstacleDef, x: number, y: number, w: number, h: number, time: number): void {
     const ctx = this.ctx;
-    const drawn = this.sprites.draw(def.id, ctx, x, y, w, h, time);
-    if (!drawn) {
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(x, y, w, h);
-      drawPillText(ctx, def.label, x + w / 2, y + h / 2, { size: 11 });
+    const px = Math.round(x);
+    const py = Math.round(y);
+    ctx.save();
+
+    switch (def.id) {
+      case 'paperwork':
+        // A wobbling pile of paper CVs.
+        ctx.fillStyle = '#4d3b31';
+        ctx.fillRect(px + 4, py + h - 9, w - 4, 9);
+        ctx.fillStyle = '#e5d7b4';
+        ctx.fillRect(px + 7, py + 18, w - 11, h - 25);
+        ctx.fillStyle = '#c9b88e';
+        ctx.fillRect(px + 2, py + 11, w - 10, h - 22);
+        ctx.fillStyle = '#f2e6c8';
+        ctx.fillRect(px + 6, py + 4, w - 12, h - 13);
+        ctx.fillStyle = '#bd5b49';
+        ctx.fillRect(px + 11, py + 12, 12, 2);
+        ctx.fillStyle = '#7d7966';
+        for (let row = 0; row < 3; row++) ctx.fillRect(px + 11, py + 18 + row * 5, w - 24, 2);
+        break;
+
+      case 'ats-wall':
+        // A physical résumé scanner with an unforgiving red status screen.
+        ctx.fillStyle = '#352b29';
+        ctx.fillRect(px, py, w, h);
+        ctx.fillStyle = '#bd5b49';
+        ctx.fillRect(px + 3, py + 3, w - 6, h - 6);
+        ctx.fillStyle = '#18221e';
+        ctx.fillRect(px + 7, py + 8, w - 14, h - 24);
+        ctx.fillStyle = '#e4dfc9';
+        ctx.fillRect(px + 11, py + 13, w - 22, 3);
+        ctx.fillStyle = '#c76a53';
+        ctx.fillRect(px + 11, py + 21, w - 22, 5);
+        ctx.fillStyle = '#a8c170';
+        ctx.fillRect(px + 9, py + h - 11, 5, 3);
+        ctx.fillStyle = '#f0d7a4';
+        ctx.font = 'bold 7px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('ATS', px + w / 2, py + h - 5);
+        break;
+
+      case 'unpaid-assignment':
+        // Clipboard and a red "FREE WORK" stamp.
+        ctx.fillStyle = '#4d3b31';
+        ctx.fillRect(px + 4, py + 2, w - 8, h - 2);
+        ctx.fillStyle = '#e6d9b8';
+        ctx.fillRect(px + 8, py + 8, w - 16, h - 14);
+        ctx.fillStyle = '#738478';
+        ctx.fillRect(px + w / 2 - 8, py, 16, 8);
+        ctx.fillStyle = '#90846b';
+        for (let row = 0; row < 3; row++) ctx.fillRect(px + 13, py + 15 + row * 6, w - 26, 2);
+        ctx.save();
+        ctx.translate(px + w / 2, py + h / 2 + 5);
+        ctx.rotate(-0.12);
+        ctx.strokeStyle = '#bd5b49';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-20, -7, 40, 14);
+        ctx.fillStyle = '#bd5b49';
+        ctx.font = 'bold 7px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('FREE WORK', 0, 0);
+        ctx.restore();
+        break;
+
+      case 'unrealistic-requirements':
+        // A stack of tiny checkboxes climbs higher than the job title.
+        ctx.fillStyle = '#302b25';
+        ctx.fillRect(px + 3, py, w - 5, h);
+        ctx.fillStyle = '#d19349';
+        ctx.fillRect(px + 6, py + 3, w - 11, h - 6);
+        ctx.fillStyle = '#f0ddb4';
+        ctx.fillRect(px + 9, py + 8, w - 17, h - 16);
+        ctx.fillStyle = '#bd5b49';
+        ctx.font = 'bold 8px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('15+ YRS', px + w / 2, py + 16);
+        ctx.fillStyle = '#4b5c4d';
+        for (let row = 0; row < 6; row++) {
+          ctx.fillRect(px + 12, py + 25 + row * 7, 4, 4);
+          ctx.fillRect(px + 19, py + 26 + row * 7, Math.max(5, w - 28), 2);
+        }
+        break;
+
+      case 'ai-replacement':
+        // A little machine in an office chair; its status light stays cheerful.
+        ctx.fillStyle = '#202a29';
+        ctx.fillRect(px + 4, py + h - 11, w - 8, 8);
+        ctx.fillRect(px + w / 2 - 2, py + h - 18, 4, 9);
+        ctx.fillStyle = '#bd5b49';
+        ctx.fillRect(px + 10, py + h - 7, 7, 4);
+        ctx.fillRect(px + w - 17, py + h - 7, 7, 4);
+        ctx.fillStyle = '#354b43';
+        ctx.fillRect(px + 5, py + 17, w - 10, h - 29);
+        ctx.fillStyle = '#b7bd8a';
+        ctx.fillRect(px + 8, py + 3, w - 16, 23);
+        ctx.fillStyle = '#222a25';
+        ctx.fillRect(px + 12, py + 10, 5, 5);
+        ctx.fillRect(px + w - 17, py + 10, 5, 5);
+        ctx.fillStyle = '#bd5b49';
+        ctx.fillRect(px + w / 2 - 4, py + 21, 8, 2);
+        ctx.fillStyle = '#b9cf6c';
+        ctx.fillRect(px + w / 2 - 3, py + 5, 6, 3);
+        break;
+
+      case 'portfolio-stack':
+        // A precarious pile of project folders, topped with an overbuilt laptop.
+        ctx.fillStyle = '#493c30';
+        ctx.fillRect(px + 3, py + h - 15, w - 6, 12);
+        ctx.fillStyle = '#c4aa78';
+        ctx.fillRect(px + 7, py + h - 23, w - 14, 9);
+        ctx.fillStyle = '#8b7660';
+        ctx.fillRect(px + 12, py + 8, w - 15, h - 31);
+        ctx.fillStyle = '#d9c99f';
+        ctx.fillRect(px + 8, py + 3, w - 16, h - 28);
+        ctx.fillStyle = '#354943';
+        ctx.fillRect(px + 12, py + 7, w - 24, Math.max(10, h * 0.3));
+        ctx.fillStyle = '#b9cf6c';
+        ctx.fillRect(px + 16, py + 12, w - 32, 2);
+        ctx.fillStyle = '#bd5b49';
+        ctx.fillRect(px + 11, py + h - 14, 15, 3);
+        break;
+
+      case 'calendar-wall':
+        // An overhead beam of meeting invites; the player must slide below it.
+        ctx.fillStyle = '#332b27';
+        ctx.fillRect(px, py, w, h);
+        ctx.fillStyle = '#9b5141';
+        ctx.fillRect(px + 3, py + 3, w - 6, h - 6);
+        ctx.fillStyle = '#ead9b5';
+        ctx.fillRect(px + 7, py + 6, w - 14, h - 12);
+        ctx.fillStyle = '#bd5b49';
+        ctx.fillRect(px + 7, py + 6, w - 14, 6);
+        for (let column = 0; column < 5; column++) {
+          ctx.fillStyle = column % 2 === 0 ? '#bd5b49' : '#697a68';
+          ctx.fillRect(px + 11 + column * 10, py + 15, 5, 4);
+        }
+        break;
+
+      case 'hiring-freeze':
+        // A blocked office doorway with a frozen vacancy notice.
+        ctx.fillStyle = '#3a302a';
+        ctx.fillRect(px + 3, py, w - 6, h);
+        ctx.fillStyle = '#557277';
+        ctx.fillRect(px + 7, py + 4, w - 14, h - 4);
+        ctx.fillStyle = '#d8e0cb';
+        ctx.fillRect(px + 11, py + 10, w - 22, 27);
+        ctx.fillStyle = '#bd5b49';
+        ctx.font = 'bold 6px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('FROZEN', px + w / 2, py + 20);
+        ctx.strokeStyle = '#94b8b2';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(px + 10, py + 40);
+        ctx.lineTo(px + w - 10, py + h - 9);
+        ctx.moveTo(px + w - 10, py + 40);
+        ctx.lineTo(px + 10, py + h - 9);
+        ctx.stroke();
+        break;
+
+      case 'layoffs':
+        // Moving boxes and the last personal effects from a suddenly empty desk.
+        ctx.fillStyle = '#d19349';
+        ctx.fillRect(px + 3, py + h - 23, 35, 20);
+        ctx.fillRect(px + 42, py + h - 31, 39, 28);
+        ctx.fillStyle = '#6e5a3f';
+        ctx.fillRect(px + 3, py + h - 23, 35, 3);
+        ctx.fillRect(px + 42, py + h - 31, 39, 3);
+        ctx.fillStyle = '#f0ddb4';
+        ctx.fillRect(px + 12, py + 7, 24, 19);
+        ctx.fillRect(px + 52, py + 3, 25, 22);
+        ctx.fillStyle = '#bd5b49';
+        ctx.fillRect(px + 16, py + 13, 16, 3);
+        ctx.fillStyle = '#68776b';
+        ctx.fillRect(px + 56, py + 10, 17, 3);
+        ctx.fillRect(px + 56, py + 16, 12, 3);
+        break;
+
+      case 'ghosting': {
+        // A phone call dissolves into a speech bubble and then nothing.
+        const opacity = 0.45 + (Math.sin(time * 4) + 1) * 0.22;
+        ctx.globalAlpha = opacity;
+        ctx.fillStyle = '#342a28';
+        ctx.fillRect(px + 30, py + 2, 28, h - 4);
+        ctx.fillStyle = '#d6c69d';
+        ctx.fillRect(px + 34, py + 6, 20, h - 12);
+        ctx.fillStyle = '#526862';
+        ctx.fillRect(px + 37, py + 11, 14, 14);
+        ctx.fillStyle = '#bd5b49';
+        ctx.fillRect(px + 39, py + 15, 3, 3);
+        ctx.fillRect(px + 46, py + 15, 3, 3);
+        ctx.fillRect(px + 42, py + 20, 4, 2);
+        ctx.fillStyle = '#f0ddb4';
+        ctx.fillRect(px + 4, py + 9, 24, 17);
+        ctx.fillStyle = '#736b57';
+        ctx.fillRect(px + 8, py + 15, 3, 3);
+        ctx.fillRect(px + 14, py + 15, 3, 3);
+        ctx.fillRect(px + 20, py + 15, 3, 3);
+        ctx.restore();
+        return;
+      }
+
+      case 'recruiter-screen':
+        // A video-call window with a recruiter and an abruptly shrinking salary.
+        ctx.fillStyle = '#303d3b';
+        ctx.fillRect(px + 3, py + 2, w - 6, h - 4);
+        ctx.fillStyle = '#d6c69d';
+        ctx.fillRect(px + 7, py + 7, w - 14, h - 15);
+        ctx.fillStyle = '#63786c';
+        ctx.fillRect(px + 11, py + 12, 21, h - 23);
+        ctx.fillStyle = '#e0b07c';
+        ctx.fillRect(px + 17, py + 15, 10, 10);
+        ctx.fillStyle = '#49382c';
+        ctx.fillRect(px + 16, py + 13, 12, 4);
+        ctx.fillStyle = '#bd5b49';
+        ctx.fillRect(px + 37, py + 13, w - 49, 4);
+        ctx.fillStyle = '#48574d';
+        ctx.fillRect(px + 37, py + 22, w - 50, 3);
+        ctx.fillStyle = '#bd5b49';
+        ctx.fillRect(px + 37, py + 31, 17, 3);
+        ctx.fillStyle = '#7d7966';
+        ctx.fillRect(px + 58, py + 31, w - 70, 3);
+        break;
+
+      default: {
+        const drawn = this.sprites.draw(def.id, ctx, x, y, w, h, time);
+        if (!drawn) {
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(px, py, w, h);
+          drawPillText(ctx, def.label, px + w / 2, py + h / 2, { size: 11 });
+        }
+        ctx.restore();
+        return;
+      }
     }
+
+    ctx.restore();
   }
 
   /** Milestone flag planted on the ground at world x. */
@@ -285,10 +733,10 @@ export class Renderer {
     const top = gy - 86;
     ctx.save();
     // Pole
-    ctx.fillStyle = triggered ? '#64748b' : '#f8fafc';
+    ctx.fillStyle = triggered ? '#6d7163' : '#e5d7b5';
     ctx.fillRect(Math.round(x) - 2, top, 4, gy - top);
     // Waving flag
-    ctx.fillStyle = triggered ? '#475569' : '#ffd166';
+    ctx.fillStyle = triggered ? '#555b4d' : '#bd5b49';
     const wave = triggered ? 0 : Math.sin(time * 6 + x * 0.01) * 3;
     ctx.beginPath();
     ctx.moveTo(x + 2, top + 2);
@@ -297,7 +745,7 @@ export class Renderer {
     ctx.closePath();
     ctx.fill();
     if (!triggered) {
-      ctx.fillStyle = '#ffe8a3';
+      ctx.fillStyle = '#e5b55e';
       ctx.beginPath();
       ctx.arc(x, top, 4, 0, Math.PI * 2);
       ctx.fill();
@@ -336,87 +784,105 @@ export class Renderer {
     ctx.restore();
   }
 
-  /** Placeholder blocky runner, drawn from rectangles. */
+  /** The candidate runner keeps the same silhouette through all three eras. */
   drawPlayer(p: PlayerVisual, time: number): void {
     if (p.flash) return;
     const ctx = this.ctx;
     const x = Math.round(p.x);
     const y = Math.round(p.y);
-    const frame = Math.floor(time * 11) % 4;
+    const frame = Math.floor(time * 12) % 4;
     const step = [0, 1, 0, -1][frame];
     ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(p.w / 36, p.h / 52);
 
     if (p.ducking) {
-      // Crouched pose
+      // The exact same jacket, hair and red tie read clearly in a slide.
       ctx.fillStyle = DARK;
-      roundedRectPath(ctx, x + 1, y + 8, 34, Math.max(12, p.h - 10), 6);
-      ctx.fill();
+      ctx.fillRect(2, 20, 32, 24);
       ctx.fillStyle = SHIRT;
-      roundedRectPath(ctx, x + 3, y + 10, 30, Math.max(10, p.h - 14), 4);
-      ctx.fill();
+      ctx.fillRect(4, 22, 27, 18);
+      ctx.fillStyle = SHIRT_LIGHT;
+      ctx.fillRect(15, 23, 8, 8);
       ctx.fillStyle = TIE;
-      ctx.fillRect(x + 15, y + 15, 4, 11);
-      // Head tucked forward
+      ctx.fillRect(18, 28, 4, 12);
       ctx.fillStyle = DARK;
-      roundedRectPath(ctx, x + 18, y, 18, 16, 5);
-      ctx.fill();
+      ctx.fillRect(28, 31, 7, 9);
+      // Head leans into the run.
+      ctx.fillStyle = DARK;
+      ctx.fillRect(19, 8, 18, 17);
       ctx.fillStyle = SKIN;
-      roundedRectPath(ctx, x + 20, y + 2, 14, 12, 3);
-      ctx.fill();
+      ctx.fillRect(21, 10, 14, 12);
       ctx.fillStyle = HAIR;
-      ctx.fillRect(x + 20, y + 2, 14, 4);
+      ctx.fillRect(20, 8, 16, 5);
+      ctx.fillRect(20, 12, 4, 7);
       ctx.fillStyle = DARK;
-      ctx.fillRect(x + 30, y + 7, 2, 3);
-      // Shoes
+      ctx.fillRect(31, 16, 2, 3);
+      // Two visible shoes establish the slide motion.
       ctx.fillStyle = SHOE;
-      ctx.fillRect(x + 2, y + p.h - 3, 12, 3);
-      ctx.fillRect(x + 22, y + p.h - 3, 12, 3);
+      ctx.fillRect(2, 43, 13, 5);
+      ctx.fillRect(21, 43, 13, 5);
+      ctx.fillStyle = TIE;
+      ctx.fillRect(10, 44, 5, 2);
+      ctx.fillRect(29, 44, 5, 2);
       ctx.restore();
       return;
     }
 
-    // Legs: running cycle on the ground, tucked while airborne
+    // A compact six-part run cycle with a tucked airborne pose.
     if (p.grounded) {
-      this.drawLeg(x + 6 + step * 3, y + 37, 11, 15);
-      this.drawLeg(x + 19 - step * 3, y + 37, 11, 15);
+      this.drawLeg(7 + step * 3, 36, 9, 12);
+      this.drawLeg(20 - step * 3, 36, 9, 12);
     } else {
-      this.drawLeg(x + 8, y + 37, 11, 10);
-      this.drawLeg(x + 20, y + 35, 11, 11);
+      this.drawLeg(7, 36, 10, 10);
+      this.drawLeg(20, 33, 10, 10);
     }
 
-    // Torso
+    // A small CV folder sits behind the shoulder.
+    ctx.fillStyle = '#d7bd85';
+    ctx.fillRect(0, 23, 9, 14);
+    ctx.fillStyle = '#bd5b49';
+    ctx.fillRect(2, 26, 5, 2);
     ctx.fillStyle = DARK;
-    roundedRectPath(ctx, x + 4, y + 18, 28, 22, 5);
-    ctx.fill();
+    ctx.fillRect(1, 22, 9, 15);
+
+    // Jacket, white collar and tie.
+    ctx.fillStyle = DARK;
+    ctx.fillRect(5, 18, 27, 22);
     ctx.fillStyle = SHIRT;
-    roundedRectPath(ctx, x + 6, y + 20, 24, 18, 3);
-    ctx.fill();
+    ctx.fillRect(7, 20, 23, 17);
+    ctx.fillStyle = SHIRT_LIGHT;
+    ctx.fillRect(14, 20, 10, 7);
+    ctx.fillStyle = DARK;
+    ctx.fillRect(13, 20, 4, 8);
+    ctx.fillRect(21, 20, 4, 8);
     ctx.fillStyle = TIE;
-    ctx.fillRect(x + 16, y + 20, 4, 13);
+    ctx.fillRect(17, 26, 5, 12);
+    ctx.fillRect(16, 26, 7, 3);
 
-    // Swinging arm
+    // Swinging arm and hand; lifted during a jump.
     const armSwing = p.grounded ? step * 3 : 0;
+    const armY = p.grounded ? 23 + Math.abs(step) : 18;
     ctx.fillStyle = DARK;
-    ctx.fillRect(x + 25 - armSwing, y + 21, 8, 15);
+    ctx.fillRect(25 - armSwing, armY, 8, 13);
     ctx.fillStyle = SHIRT;
-    ctx.fillRect(x + 26 - armSwing, y + 22, 6, 12);
+    ctx.fillRect(26 - armSwing, armY + 1, 6, 10);
     ctx.fillStyle = SKIN;
-    ctx.fillRect(x + 26 - armSwing, y + 32, 6, 4);
+    ctx.fillRect(26 - armSwing, armY + 10, 6, 4);
 
-    // Head
+    // Face and swept hair.
     ctx.fillStyle = DARK;
-    roundedRectPath(ctx, x + 6, y, 23, 20, 6);
-    ctx.fill();
+    ctx.fillRect(7, 1, 23, 20);
     ctx.fillStyle = SKIN;
-    roundedRectPath(ctx, x + 8, y + 2, 19, 16, 4);
-    ctx.fill();
+    ctx.fillRect(9, 3, 18, 15);
     ctx.fillStyle = HAIR;
-    ctx.fillRect(x + 8, y + 2, 19, 5);
-    ctx.fillRect(x + 8, y + 6, 4, 8);
+    ctx.fillRect(8, 2, 20, 5);
+    ctx.fillRect(8, 5, 4, 9);
+    ctx.fillRect(21, 1, 7, 3);
     ctx.fillStyle = DARK;
-    ctx.fillRect(x + 21, y + 10, 3, 3);
+    ctx.fillRect(21, 10, 3, 3);
     ctx.fillStyle = HAIR;
-    ctx.fillRect(x + 20, y + 15, 5, 1);
+    ctx.fillRect(19, 16, 6, 2);
 
     ctx.restore();
   }
@@ -424,12 +890,12 @@ export class Renderer {
   private drawLeg(x: number, yTop: number, w: number, h: number): void {
     const ctx = this.ctx;
     ctx.fillStyle = DARK;
-    roundedRectPath(ctx, x, yTop, w, h, 3);
-    ctx.fill();
+    ctx.fillRect(x, yTop, w, h);
     ctx.fillStyle = PANTS;
-    ctx.fillRect(x + 1, yTop + 1, w - 2, Math.max(0, h - 6));
+    ctx.fillRect(x + 1, yTop + 1, w - 2, Math.max(0, h - 5));
     ctx.fillStyle = SHOE;
-    roundedRectPath(ctx, x, yTop + h - 4, w, 4, 2);
-    ctx.fill();
+    ctx.fillRect(x - 1, yTop + h - 4, w + 3, 4);
+    ctx.fillStyle = TIE;
+    ctx.fillRect(x + w - 2, yTop + h - 3, 4, 2);
   }
 }

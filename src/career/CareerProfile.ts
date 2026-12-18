@@ -1,8 +1,10 @@
-/** The player's chosen career and the collectibles they prefer to chase. */
+import type { DifficultyId } from '../content/difficulties';
+
+/** A role provides flavor and gently biases the collectible pool. */
 export interface CareerProfile {
   careerId: string;
-  /** Collectible ids the player wants to see more often (required + toggled optional). */
-  preferredIds: string[];
+  /** Selected pacing/risk settings; defaults to Realistic for older profiles. */
+  difficultyId?: DifficultyId;
 }
 
 export interface CareerDef {
@@ -10,8 +12,6 @@ export interface CareerDef {
   name: string;
   /** Satirical one-liner shown in the career picker. */
   tagline: string;
-  /** Collectible ids worth +10 points each. */
-  required: string[];
-  /** Collectible ids worth +5 points each. Toggleable as preferred collectibles. */
-  optional: string[];
+  /** The role nudges these collectibles to appear more often; none are required. */
+  contextCollectibles: string[];
 }

@@ -11,6 +11,8 @@ describe('resolveKeyCode', () => {
     expect(resolveKeyCode({ code: 'ArrowRight', key: 'ArrowRight' })).toBe('ArrowRight');
     expect(resolveKeyCode({ code: 'KeyA', key: 'a' })).toBe('KeyA');
     expect(resolveKeyCode({ code: 'KeyD', key: 'd' })).toBe('KeyD');
+    expect(resolveKeyCode({ code: 'Digit1', key: '1' })).toBe('Digit1');
+    expect(resolveKeyCode({ code: 'Numpad4', key: '4' })).toBe('Numpad4');
     expect(resolveKeyCode({ code: 'Tab', key: 'Tab' })).toBe('Tab');
   });
 
@@ -32,6 +34,8 @@ describe('resolveKeyCode', () => {
     expect(resolveKeyCode({ code: '', key: 'Left' })).toBe('ArrowLeft');
     expect(resolveKeyCode({ code: '', key: 'ArrowRight' })).toBe('ArrowRight');
     expect(resolveKeyCode({ code: '', key: 'Right' })).toBe('ArrowRight');
+    expect(resolveKeyCode({ code: '', key: '1' })).toBe('Digit1');
+    expect(resolveKeyCode({ code: '', key: '4' })).toBe('Digit4');
     expect(resolveKeyCode({ code: '', key: 'Tab' })).toBe('Tab');
   });
 

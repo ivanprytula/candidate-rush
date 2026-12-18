@@ -6,7 +6,7 @@ import { ScoringSystem } from '../src/systems/ScoringSystem';
 describe('EventSystem', () => {
   it('applies the event penalty and returns the dialog copy', () => {
     const scoring = new ScoringSystem();
-    scoring.add('requiredTech'); // 10 points
+    scoring.add('technology', 10);
     const events = new EventSystem(scoring);
     const layoffs = OBSTACLE_BY_ID.layoffs;
     const outcome = events.trigger(layoffs);

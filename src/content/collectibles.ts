@@ -14,25 +14,28 @@ export type Category =
   | 'skill'
   | 'architecture'
   | 'infrastructure'
-  | 'ai';
+  | 'ai'
+  | 'buzzword';
 
 export interface CollectibleDef {
   id: string;
   name: string;
+  /** Brief association shown during gameplay; full context lives in the journal. */
+  mnemonic: string;
   category: Category;
   rarity: Rarity;
-  /** Short factual summary shown in career briefs and knowledge views. */
+  /** Full factual context shown in knowledge views after collection. */
   description: string;
   /** Other technologies this item commonly works with. */
   relatedIds: string[];
-  /** Career ids this item is thematically associated with (descriptive metadata). */
+  /** Role ids this item is thematically associated with (descriptive metadata). */
   careers: string[];
   /** Fragment ids spawned when this item is collected. */
   fragments: string[];
 }
 
-type CollectibleSeed = Omit<CollectibleDef, 'description' | 'relatedIds'> &
-  Partial<Pick<CollectibleDef, 'description' | 'relatedIds'>>;
+type CollectibleSeed = Omit<CollectibleDef, 'description' | 'relatedIds' | 'mnemonic'> &
+  Partial<Pick<CollectibleDef, 'description' | 'relatedIds' | 'mnemonic'>>;
 
 const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
   {
@@ -40,7 +43,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'Python',
     category: 'language',
     rarity: 'common',
-    careers: ['backend', 'ai', 'ai-product'],
+    careers: ['backend', 'ai', 'ai-product', 'qa', 'data'],
     fragments: ['gil', 'asyncio', 'generators'],
   },
   {
@@ -48,7 +51,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'JavaScript',
     category: 'language',
     rarity: 'common',
-    careers: ['frontend', 'fullstack'],
+    careers: ['frontend', 'fullstack', 'qa'],
     fragments: ['event-loop', 'closures', 'promises'],
   },
   {
@@ -56,7 +59,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'TypeScript',
     category: 'language',
     rarity: 'common',
-    careers: ['frontend', 'fullstack'],
+    careers: ['frontend', 'fullstack', 'qa'],
     fragments: ['generics', 'structural-typing', 'type-inference'],
   },
   {
@@ -64,7 +67,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'CSS',
     category: 'language',
     rarity: 'common',
-    careers: ['frontend'],
+    careers: ['frontend', 'ux'],
     fragments: ['flexbox', 'specificity', 'custom-properties'],
   },
   {
@@ -72,7 +75,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'SQL',
     category: 'language',
     rarity: 'common',
-    careers: ['backend', 'fullstack'],
+    careers: ['backend', 'fullstack', 'data'],
     fragments: ['joins', 'indexes', 'acid'],
   },
   {
@@ -80,7 +83,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'React',
     category: 'framework',
     rarity: 'common',
-    careers: ['frontend', 'fullstack', 'ai-product'],
+    careers: ['frontend', 'fullstack', 'ai-product', 'ux'],
     fragments: ['hooks', 'virtual-dom', 'reconciliation'],
   },
   {
@@ -200,7 +203,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     name: 'Communication',
     category: 'skill',
     rarity: 'common',
-    careers: ['backend', 'frontend', 'ai', 'ai-product', 'platform', 'fullstack', 'unicorn'],
+    careers: ['backend', 'frontend', 'ai', 'ai-product', 'platform', 'fullstack', 'qa', 'ux', 'data', 'product'],
     fragments: ['active-listening', 'star-method', 'written-updates'],
   },
   {
@@ -228,7 +231,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'common',
     description: 'Distributed version control for tracking and collaborating on code.',
     relatedIds: ['linux', 'docker'],
-    careers: ['backend', 'frontend', 'ai', 'ai-product', 'platform', 'fullstack'],
+    careers: ['backend', 'frontend', 'ai', 'ai-product', 'platform', 'fullstack', 'qa', 'data'],
     fragments: ['commits', 'branches', 'merge-conflicts'],
   },
   {
@@ -238,7 +241,7 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     rarity: 'common',
     description: 'A family of operating systems widely used on servers and developer machines.',
     relatedIds: ['docker', 'aws', 'kubernetes'],
-    careers: ['backend', 'platform'],
+    careers: ['backend', 'platform', 'data'],
     fragments: ['processes', 'permissions', 'shell'],
   },
   {
@@ -281,6 +284,146 @@ const COLLECTIBLE_SEEDS: CollectibleSeed[] = [
     careers: ['backend', 'platform', 'ai-product'],
     fragments: ['event-producers', 'event-consumers', 'delivery-semantics'],
   },
+  {
+    id: 'angular',
+    name: 'Angular',
+    category: 'framework',
+    rarity: 'rare',
+    description: 'A TypeScript-based framework for building structured web applications.',
+    relatedIds: ['typescript', 'react', 'apis'],
+    careers: ['frontend', 'fullstack'],
+    fragments: ['angular-components', 'change-detection', 'angular-di'],
+  },
+  {
+    id: 'figma',
+    name: 'Figma',
+    category: 'tool',
+    rarity: 'common',
+    description: 'A collaborative interface design tool for wireframes, prototypes and design systems.',
+    relatedIds: ['css', 'react', 'photoshop'],
+    careers: ['frontend', 'ux', 'product'],
+    fragments: ['auto-layout', 'figma-components', 'design-tokens'],
+  },
+  {
+    id: 'photoshop',
+    name: 'Photoshop',
+    category: 'tool',
+    rarity: 'common',
+    description: 'An image-editing tool used to create and refine digital graphics.',
+    relatedIds: ['figma', 'css'],
+    careers: ['frontend', 'ux'],
+    fragments: ['image-layers', 'layer-masks', 'smart-objects'],
+  },
+  {
+    id: 'kafka',
+    name: 'Kafka',
+    category: 'tool',
+    rarity: 'rare',
+    description: 'A distributed event-streaming platform for high-volume, durable event pipelines.',
+    relatedIds: ['event-driven', 'microservices', 'aws'],
+    careers: ['backend', 'platform', 'data'],
+    fragments: ['topics-partitions', 'consumer-groups', 'kafka-offsets'],
+  },
+  {
+    id: 'cicd',
+    name: 'CI/CD',
+    category: 'concept',
+    rarity: 'common',
+    description: 'Automated integration, testing and delivery pipelines for software changes.',
+    relatedIds: ['git', 'docker', 'kubernetes'],
+    careers: ['platform', 'qa', 'data'],
+    fragments: ['continuous-integration', 'continuous-delivery', 'pipeline-gates'],
+  },
+  {
+    id: 'solid',
+    name: 'SOLID',
+    category: 'concept',
+    rarity: 'rare',
+    description: 'Five design principles intended to make object-oriented systems easier to maintain.',
+    relatedIds: ['system-design', 'typescript', 'python'],
+    careers: ['backend', 'frontend', 'fullstack'],
+    fragments: ['single-responsibility', 'open-closed', 'liskov-substitution'],
+  },
+  {
+    id: 'go',
+    name: 'Go',
+    category: 'language',
+    rarity: 'rare',
+    description: 'A compiled language designed for simple, efficient services and concurrent programs.',
+    relatedIds: ['kafka', 'docker', 'microservices'],
+    careers: ['backend', 'platform', 'data'],
+    fragments: ['goroutines', 'go-channels', 'go-interfaces'],
+  },
+  {
+    id: 'rust',
+    name: 'Rust',
+    category: 'language',
+    rarity: 'special',
+    description: 'A systems language focused on memory safety without a garbage collector.',
+    relatedIds: ['go', 'linux', 'system-design'],
+    careers: ['backend', 'platform', 'ai'],
+    fragments: ['rust-ownership', 'rust-borrowing', 'rust-lifetimes'],
+  },
+  {
+    id: 'leadership',
+    name: 'Leadership',
+    category: 'skill',
+    rarity: 'rare',
+    description: 'Helping a group make decisions, coordinate work and move toward shared goals.',
+    relatedIds: ['communication', 'ownership', 'product-management'],
+    careers: ['product'],
+    fragments: ['delegation', 'decision-making', 'mentoring'],
+  },
+  {
+    id: 'ownership',
+    name: 'Ownership',
+    category: 'skill',
+    rarity: 'common',
+    description: 'Following work through its consequences, including the awkward bits after launch.',
+    relatedIds: ['communication', 'leadership', 'agile'],
+    careers: ['backend', 'qa', 'ux', 'data', 'product', 'ai-product'],
+    fragments: ['accountability', 'follow-through', 'scope-creep'],
+  },
+  {
+    id: 'agile',
+    name: 'Agile',
+    category: 'buzzword',
+    rarity: 'common',
+    description: 'An iterative approach to planning and delivery, sometimes mistaken for more meetings.',
+    relatedIds: ['communication', 'ownership', 'product-management'],
+    careers: ['qa', 'ux', 'product', 'ai-product'],
+    fragments: ['sprints', 'standups', 'retrospectives'],
+  },
+  {
+    id: 'synergy',
+    name: 'Synergy',
+    category: 'buzzword',
+    rarity: 'special',
+    description: 'A promise that collaboration will produce more than the sum of its calendars.',
+    relatedIds: ['communication', 'leadership', 'agile'],
+    careers: ['product'],
+    fragments: ['alignment', 'leverage', 'synergy-math'],
+  },
+  {
+    id: 'innovation',
+    name: 'Innovation',
+    category: 'buzzword',
+    rarity: 'rare',
+    description: 'A new idea, ideally more useful than the slide deck announcing it.',
+    relatedIds: ['agents', 'figma', 'product-management'],
+    careers: ['ux', 'product', 'ai-product'],
+    fragments: ['disruption', 'innovation-theater', 'thought-leadership'],
+  },
+  {
+    id: 'product-management',
+    name: 'Product Management',
+    category: 'skill',
+    rarity: 'common',
+    description: 'Connecting user needs, business goals and delivery decisions into a product direction.',
+    relatedIds: ['communication', 'leadership', 'figma'],
+    careers: ['product', 'ai-product'],
+    fragments: ['product-roadmap', 'prioritization', 'stakeholder-alignment'],
+  },
 ];
 
 const CATEGORY_LABELS: Record<Category, string> = {
@@ -294,6 +437,78 @@ const CATEGORY_LABELS: Record<Category, string> = {
   architecture: 'architecture topic',
   infrastructure: 'infrastructure technology',
   ai: 'AI engineering technology',
+  buzzword: 'recruitment buzzword',
+};
+
+const COLLECTIBLE_MNEMONICS: Record<string, string> = {
+  python: 'Dynamic typing',
+  javascript: 'Browser scripting',
+  typescript: 'JavaScript with guardrails',
+  css: 'Browser styling',
+  sql: 'Relational queries',
+  react: 'Reusable UI components',
+  django: 'Batteries-included backend',
+  fastapi: 'Typed async APIs',
+  nodejs: 'JavaScript server runtime',
+  postgresql: 'Relational database',
+  redis: 'In-memory data store',
+  docker: 'Container packaging',
+  kubernetes: 'Container orchestration',
+  aws: 'Cloud services buffet',
+  terraform: 'Infrastructure as code',
+  llm: 'Text prediction engine',
+  rag: 'Retrieval plus generation',
+  mcp: 'AI tool handshake',
+  pytorch: 'Deep-learning tensors',
+  'system-design': 'Scale and trade-offs',
+  communication: 'Clearer collaboration',
+  apis: 'Software talking points',
+  mongodb: 'Flexible document database',
+  git: 'Version history machine',
+  linux: 'Server operating system',
+  microservices: 'Independently deployed services',
+  oauth2: 'Delegated authorization',
+  agents: 'Models using tools',
+  'event-driven': 'Publish, then react',
+  angular: 'Structured TypeScript framework',
+  figma: 'Collaborative interface design',
+  photoshop: 'Digital image editing',
+  kafka: 'Distributed event streaming',
+  cicd: 'Automated delivery pipeline',
+  solid: 'Object design principles',
+  go: 'Simple concurrent services',
+  rust: 'Memory-safe systems language',
+  leadership: 'Guide a team',
+  ownership: 'Follow through',
+  agile: 'Iterate, inspect, adapt',
+  synergy: 'Calendar-powered collaboration',
+  innovation: 'New idea theater',
+  'product-management': 'User needs, business goals',
+};
+
+const COLLECTIBLE_DESCRIPTIONS: Record<string, string> = {
+  python: 'A readable, general-purpose programming language used for applications, automation and data work.',
+  javascript: 'The programming language of the web, also used on servers and in desktop applications.',
+  typescript: 'JavaScript with a static type system that catches many mistakes before code runs.',
+  css: 'The style-sheet language that controls how web documents are laid out and presented.',
+  sql: 'A declarative language for querying and changing data in relational databases.',
+  react: 'A JavaScript library for building interfaces from reusable, stateful components.',
+  django: 'A batteries-included Python web framework with routing, an ORM and an admin interface.',
+  fastapi: 'A Python web framework for building APIs with type-driven validation and async support.',
+  nodejs: 'A JavaScript runtime that uses the V8 engine to run programs outside the browser.',
+  postgresql: 'An open-source relational database with transactions, indexing and extensible data types.',
+  redis: 'An in-memory data store commonly used for caching, messaging and fast key-value access.',
+  docker: 'A platform for packaging applications and dependencies into portable containers.',
+  kubernetes: 'A system for scheduling, scaling and maintaining containerized workloads across machines.',
+  aws: 'A cloud platform offering on-demand compute, storage, databases and other managed services.',
+  terraform: 'An infrastructure-as-code tool that describes and applies changes to cloud resources.',
+  llm: 'A large language model predicts and generates text from a context of input tokens.',
+  rag: 'Retrieval-augmented generation supplies relevant external information to a model at response time.',
+  mcp: 'An open protocol that lets AI applications connect to tools and contextual data sources.',
+  pytorch: 'A machine-learning framework for building and training models with tensor computations.',
+  'system-design': 'The practice of shaping a system’s components, data flows and trade-offs to meet its needs.',
+  communication: 'Sharing information clearly, listening actively and adapting detail to the people involved.',
+  apis: 'Interfaces that define how software components request data or actions from one another.',
 };
 
 const CAREER_LABELS: Record<string, string> = {
@@ -303,13 +518,18 @@ const CAREER_LABELS: Record<string, string> = {
   'ai-product': 'AI product',
   platform: 'platform',
   fullstack: 'full-stack',
-  unicorn: 'all engineering',
+  qa: 'quality assurance',
+  ux: 'design',
+  data: 'data engineering',
+  product: 'product management',
 };
 
 export const COLLECTIBLES: CollectibleDef[] = COLLECTIBLE_SEEDS.map((item) => ({
   ...item,
+  mnemonic: item.mnemonic ?? COLLECTIBLE_MNEMONICS[item.id] ?? item.name,
   description:
     item.description ??
+    COLLECTIBLE_DESCRIPTIONS[item.id] ??
     `A ${CATEGORY_LABELS[item.category]} used in ${item.careers
       .map((careerId) => CAREER_LABELS[careerId] ?? careerId)
       .join(', ')} work.`,

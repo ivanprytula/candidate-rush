@@ -6,6 +6,7 @@ export interface HudLevelInfo {
   eraLabel: string;
   levelNumber: number;
   levelCount: number;
+  difficultyName?: string;
   /** Milestone x positions as fractions (0..1) of the level length. */
   milestoneFractions: number[];
 }
@@ -16,12 +17,7 @@ export interface HudState {
   /** Progress through the current level, 0..1. */
   progress: number;
   powerUps: PowerUpStatus[];
-  vacancy: {
-    requiredMatched: number;
-    requiredTotal: number;
-    niceMatched: number;
-    niceTotal: number;
-  };
+  roleName: string;
 }
 
 export type ToastKind = 'milestone' | 'fragment' | 'bonus' | 'penalty' | 'tech';
@@ -36,10 +32,10 @@ export interface ToastInput {
 
 const TOAST_DURATION_MS: Record<ToastKind, number> = {
   milestone: 2200,
-  fragment: 3800,
+  fragment: 1800,
   bonus: 3000,
   penalty: 1500,
-  tech: 2400,
+  tech: 1800,
 };
 
 const MAX_TOASTS = 3;
@@ -53,6 +49,7 @@ export class HUD {
   private readonly fragEl: HTMLElement;
   private readonly fillEl: HTMLElement;
   private readonly ticksEl: HTMLElement;
+  private readonly journeyStepsEl: HTMLElement;
   private readonly toastsEl: HTMLElement;
   private readonly powerUpsEl: HTMLElement;
   private readonly vacancyEl: HTMLElement;
@@ -61,7 +58,9 @@ export class HUD {
   private lastFragments = -1;
   private lastProgress = -1;
   private lastPowerUps = '';
-  private lastVacancy = '';
+  private lastRoleName = '';
+  private levelNumber = 1;
+  private levelCount = 3;
 
   constructor(root: HTMLElement) {
     this.el = document.createElement('div');
@@ -71,19 +70,25 @@ export class HUD {
         <div class="hud-left">
           <div class="hud-era"></div>
           <div class="hud-level"></div>
+          <div class="hud-vacancy" aria-live="polite"></div>
         </div>
-        <div class="hud-progress">
-          <div class="progress-track">
+        <div class="hud-progress" role="group" aria-label="Recruitment journey">
+          <div class="journey-steps">
+            <span class="journey-step" data-step="0"><i>1</i><b>CV FILED</b></span>
+            <span class="journey-step" data-step="1"><i>2</i><b>SCREENING</b></span>
+            <span class="journey-step" data-step="2"><i>3</i><b>INTERVIEWS</b></span>
+            <span class="journey-step" data-step="3"><i>4</i><b>VERDICT</b></span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-label="Progress through the recruitment journey" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div class="progress-fill"></div>
             <div class="progress-ticks"></div>
           </div>
         </div>
         <div class="hud-right">
-          <div class="hud-stat"><span class="stat-label">SCORE</span><span class="stat-value hud-score">0</span></div>
-          <div class="hud-stat"><span class="stat-label">FRAGMENTS</span><span class="stat-value hud-frags">0</span></div>
+          <div class="hud-stat score-stat"><span class="stat-label">ARCADE SCORE</span><span class="stat-value hud-score">0</span></div>
+          <div class="hud-stat fragment-stat"><span class="stat-label">FRAGMENTS</span><span class="fragment-count"><i aria-hidden="true"></i><span class="stat-value hud-frags">0</span></span></div>
         </div>
       </div>
-      <div class="hud-vacancy" aria-live="polite"></div>
       <div class="hud-powerups" aria-live="polite"></div>
       <div class="toasts" aria-live="polite"></div>`;
     root.appendChild(this.el);
@@ -94,6 +99,7 @@ export class HUD {
     this.fragEl = this.el.querySelector('.hud-frags')!;
     this.fillEl = this.el.querySelector('.progress-fill')!;
     this.ticksEl = this.el.querySelector('.progress-ticks')!;
+    this.journeyStepsEl = this.el.querySelector('.journey-steps')!;
     this.toastsEl = this.el.querySelector('.toasts')!;
     this.powerUpsEl = this.el.querySelector('.hud-powerups')!;
     this.vacancyEl = this.el.querySelector('.hud-vacancy')!;
@@ -109,39 +115,60 @@ export class HUD {
   }
 
   setLevel(info: HudLevelInfo): void {
+    this.levelNumber = info.levelNumber;
+    this.levelCount = info.levelCount;
+    this.el.dataset.era = info.eraLabel.slice(0, 4);
     this.eraEl.textContent = info.eraLabel;
-    this.levelEl.textContent = `LEVEL ${info.levelNumber} / ${info.levelCount}`;
+    this.levelEl.textContent =
+      `LEVEL ${info.levelNumber} / ${info.levelCount}` +
+      (info.difficultyName ? ` · ${info.difficultyName.toUpperCase()}` : '');
     this.ticksEl.innerHTML = info.milestoneFractions
-      .map(
-        (fraction) =>
-          `<span class="progress-tick" style="left:${(Math.max(0, Math.min(1, fraction)) * 100).toFixed(2)}%"></span>`,
-      )
+      .map((fraction) => {
+        const levelPosition =
+          (this.levelNumber - 1 + Math.max(0, Math.min(1, fraction))) / this.levelCount;
+        return `<span class="progress-tick" style="left:${(levelPosition * 100).toFixed(2)}%"></span>`;
+      })
       .join('');
     this.lastScore = -1;
     this.lastFragments = -1;
     this.lastProgress = -1;
     this.lastPowerUps = '';
-    this.lastVacancy = '';
+    this.lastRoleName = '';
     this.renderPowerUps([]);
     this.fillEl.style.width = '0%';
+    this.el.querySelector<HTMLElement>('.progress-track')?.setAttribute('aria-valuenow', '0');
+    this.updateJourney(0);
   }
 
   update(state: HudState): void {
     const score = Math.round(state.score);
     const fragments = Math.round(state.fragments);
     const progress = Math.max(0, Math.min(1, state.progress));
+    const journeyProgress = Math.max(
+      0,
+      Math.min(1, (this.levelNumber - 1 + progress) / Math.max(1, this.levelCount)),
+    );
 
     if (score !== this.lastScore) {
+      const changed = this.lastScore >= 0;
       this.lastScore = score;
       this.scoreEl.textContent = formatScore(score);
+      if (changed) this.pulse(this.scoreEl);
     }
     if (fragments !== this.lastFragments) {
+      const changed = this.lastFragments >= 0;
       this.lastFragments = fragments;
       this.fragEl.textContent = String(fragments);
+      if (changed) this.pulse(this.fragEl);
     }
-    if (Math.abs(progress - this.lastProgress) > 0.0005) {
-      this.lastProgress = progress;
-      this.fillEl.style.width = `${(progress * 100).toFixed(2)}%`;
+    if (Math.abs(journeyProgress - this.lastProgress) > 0.0005) {
+      this.lastProgress = journeyProgress;
+      this.fillEl.style.width = `${(journeyProgress * 100).toFixed(2)}%`;
+      this.el.querySelector<HTMLElement>('.progress-track')?.setAttribute(
+        'aria-valuenow',
+        String(Math.round(journeyProgress * 100)),
+      );
+      this.updateJourney(journeyProgress);
     }
     const powerUpKey = state.powerUps
       .map((powerUp) => `${powerUp.type}:${Math.ceil(powerUp.remainingSeconds ?? 0)}:${powerUp.charges ?? 0}`)
@@ -150,12 +177,9 @@ export class HUD {
       this.lastPowerUps = powerUpKey;
       this.renderPowerUps(state.powerUps);
     }
-    const vacancyKey = `${state.vacancy.requiredMatched}/${state.vacancy.requiredTotal}:${state.vacancy.niceMatched}/${state.vacancy.niceTotal}`;
-    if (vacancyKey !== this.lastVacancy) {
-      this.lastVacancy = vacancyKey;
-      this.vacancyEl.textContent =
-        `VACANCY · Required ${state.vacancy.requiredMatched}/${state.vacancy.requiredTotal}` +
-        ` · Nice-to-have ${state.vacancy.niceMatched}/${state.vacancy.niceTotal}`;
+    if (state.roleName !== this.lastRoleName) {
+      this.lastRoleName = state.roleName;
+      this.vacancyEl.textContent = `ROLE CONTEXT · ${state.roleName.toUpperCase()}`;
     }
   }
 
@@ -215,18 +239,39 @@ export class HUD {
     this.toastsEl.innerHTML = '';
   }
 
+  private pulse(element: HTMLElement): void {
+    element.classList.remove('stat-pop');
+    // Restart the short acknowledgement animation when a value changes again.
+    void element.offsetWidth;
+    element.classList.add('stat-pop');
+  }
+
   private renderPowerUps(status: PowerUpStatus[]): void {
     this.powerUpsEl.replaceChildren(
       ...status.map((powerUp) => {
         const badge = document.createElement('span');
         badge.className = `powerup-badge powerup-${powerUp.type}`;
+        const mark = document.createElement('i');
+        mark.className = 'powerup-mark';
+        mark.setAttribute('aria-hidden', 'true');
+        mark.textContent = powerUp.type === 'coffee' ? 'CF' : powerUp.type === 'seniority' ? 'SR' : 'RF';
         const amount =
           powerUp.remainingSeconds !== undefined
             ? `${Math.ceil(powerUp.remainingSeconds)}s`
             : `×${powerUp.charges ?? 0}`;
-        badge.textContent = `${POWER_UPS[powerUp.type].name} ${amount}`;
+        const label = document.createElement('span');
+        label.textContent = `${POWER_UPS[powerUp.type].name} ${amount}`;
+        badge.append(mark, label);
         return badge;
       }),
     );
+  }
+
+  private updateJourney(progress: number): void {
+    const activeStep = Math.min(3, Math.floor(progress * 4));
+    this.journeyStepsEl.querySelectorAll<HTMLElement>('.journey-step').forEach((step, index) => {
+      step.classList.toggle('is-complete', progress >= (index + 1) / 4);
+      step.classList.toggle('is-current', index === activeStep && progress < 1);
+    });
   }
 }

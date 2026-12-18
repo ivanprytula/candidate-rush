@@ -23,7 +23,6 @@ export class LevelTransition {
     this.el.className = 'overlay transition-overlay hidden';
     this.el.innerHTML = `
       <div class="overlay-card transition-card" role="status">
-        <div class="kicker">ROUND CLEARED</div>
         <h2 class="tr-title"></h2>
         <p class="transition-sub"></p>
         <div class="transition-score">Score so far: <b class="tr-score">0</b></div>

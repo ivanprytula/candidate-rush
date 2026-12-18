@@ -1,62 +1,52 @@
 import { CONFIG } from '../config';
+import { FINAL_ENDINGS } from '../content/endings';
 import { clamp } from '../game/Collision';
 
 export interface OfferResult {
   offered: boolean;
-  /** Probability the outcome was rolled against, in [0, 1]. */
+  /** Chance of a conventional job offer, shown as a deliberately unreliable estimate. */
   chance: number;
-  /** Satirical rejection reason, or null when offered. */
-  reason: string | null;
-  /** True when a market event overrode an otherwise successful offer roll. */
+  endingId: string;
+  endingLabel: string;
+  reason: string;
+  /** Retained as optional metadata for older run-history records. */
   marketOverride?: boolean;
 }
 
-export interface CareerEvaluation {
-  skillMatch: number;
-  knowledge: number;
-  careerProgression: number;
-}
-
 /**
- * Offer probability rises with the score but is capped below 100%, so even a
- * near-perfect run can be rejected for an absurd reason. A zero score still
- * has a small base chance — the market is irrational.
+ * Technical score nudges the offer roll, but never guarantees an outcome.
+ * Hidden absurdity and a small random modifier keep the market unpredictable.
  */
-export function computeOfferChance(score: number, maxScore: number): number {
+export function computeOfferChance(
+  score: number,
+  maxScore: number,
+  hiddenModifier = 0,
+): number {
   const ratio = maxScore > 0 ? clamp(score / maxScore, 0, 1) : 0;
-  const raw = CONFIG.offer.baseChance + CONFIG.offer.scoreWeight * ratio;
+  const raw = CONFIG.offer.baseChance + CONFIG.offer.scoreWeight * ratio + hiddenModifier;
   return clamp(raw, CONFIG.offer.baseChance, CONFIG.offer.maxChance);
 }
 
-export function evaluateOffer(
+export function evaluateEnding(
   score: number,
   maxScore: number,
   rng: () => number = Math.random,
-  reasons: readonly string[] = CONFIG.rejectionReasons,
+  hiddenAbsurdity = 0,
+  difficultyAdjustment = 0,
 ): OfferResult {
-  const chance = computeOfferChance(score, maxScore);
-  if (rng() < chance) {
-    return { offered: true, chance, reason: null };
-  }
-  const list = reasons.length > 0 ? reasons : ['Position cancelled.'];
-  const index = Math.min(list.length - 1, Math.floor(rng() * list.length));
-  return { offered: false, chance, reason: list[index] };
-}
+  const randomBias = (rng() - 0.5) * 0.12;
+  const absurdityBias = -Math.min(0.18, Math.max(0, hiddenAbsurdity) * 0.012);
+  const chance = computeOfferChance(score, maxScore, randomBias + absurdityBias + difficultyAdjustment);
+  const offered = rng() < chance;
+  const endings = FINAL_ENDINGS.filter((ending) => ending.kind === (offered ? 'offer' : 'rejection'));
+  const ending = endings[Math.min(endings.length - 1, Math.floor(rng() * endings.length))];
+  const reason = ending.reasons[Math.min(ending.reasons.length - 1, Math.floor(rng() * ending.reasons.length))];
 
-export function evaluateCareerOffer(
-  evaluation: CareerEvaluation,
-  rng: () => number = Math.random,
-): OfferResult {
-  const overall =
-    evaluation.skillMatch * 0.45 +
-    evaluation.knowledge * 0.3 +
-    evaluation.careerProgression * 0.25;
-  const result = evaluateOffer(overall, 100, rng);
-  if (!result.offered || rng() >= CONFIG.offer.marketOverrideChance) return result;
   return {
-    offered: false,
-    chance: result.chance,
-    reason: 'Position eliminated during organizational restructuring.',
-    marketOverride: true,
+    offered: ending.kind === 'offer',
+    chance,
+    endingId: ending.id,
+    endingLabel: ending.label,
+    reason,
   };
 }

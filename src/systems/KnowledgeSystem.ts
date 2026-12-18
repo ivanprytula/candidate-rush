@@ -20,7 +20,7 @@ interface FragmentGroup {
 
 /**
  * Owns knowledge fragments: spawning them in an arc ahead of a collected
- * technology, pickup detection, tooltip events and the "all fragments of one
+ * technology, pickup detection, pickup events and the "all fragments of one
  * technology" special bonus.
  */
 export class KnowledgeSystem {

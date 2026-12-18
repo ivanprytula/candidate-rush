@@ -8,8 +8,11 @@ import {
   type Rarity,
 } from '../content/collectibles';
 import { getObstacle, type ObstacleDef } from '../content/obstacles';
+import { getDifficulty, type DifficultyId } from '../content/difficulties';
+import { RECRUITMENT_CHALLENGES } from '../content/challenges';
 import { pickOne, pickWeighted } from '../content/rng';
 import { Collectible } from '../entities/Collectible';
+import { ChallengePickup } from '../entities/ChallengePickup';
 import { Milestone } from '../entities/Milestone';
 import { Obstacle } from '../entities/Obstacle';
 import { PowerUp } from '../entities/PowerUp';
@@ -28,31 +31,27 @@ export interface SpawnResult {
   collectibles: Collectible[];
   milestones: Milestone[];
   powerUps: PowerUp[];
+  challenges: ChallengePickup[];
   /** Maximum points achievable from everything spawned in this level. */
   maxScore: number;
 }
 
 interface Pools {
-  preferred: CollectibleDef[];
+  roleContext: CollectibleDef[];
   rest: CollectibleDef[];
-  required: Set<string>;
 }
 
 export interface SpawnOptions {
-  /** Skills that must be placed in the generated level for vacancy fairness. */
-  guaranteedCollectibleIds?: readonly string[];
+  difficultyId?: DifficultyId;
+  completedChallengeIds?: readonly string[];
 }
 
-function buildPools(career: CareerDef, profile: CareerProfile): Pools {
-  const required = new Set(career.required);
-  const preferredIds = new Set(profile.preferredIds.filter((id) => COLLECTIBLE_BY_ID[id]));
-  // Required items are always preferred, even if the profile omitted them.
-  for (const id of career.required) preferredIds.add(id);
+function buildPools(career: CareerDef): Pools {
+  const contextualIds = new Set(career.contextCollectibles.filter((id) => COLLECTIBLE_BY_ID[id]));
 
   return {
-    preferred: COLLECTIBLES.filter((c) => preferredIds.has(c.id)),
-    rest: COLLECTIBLES.filter((c) => !preferredIds.has(c.id)),
-    required,
+    roleContext: COLLECTIBLES.filter((collectible) => contextualIds.has(collectible.id)),
+    rest: COLLECTIBLES.filter((collectible) => !contextualIds.has(collectible.id)),
   };
 }
 
@@ -75,14 +74,16 @@ export class SpawnSystem {
 
   generate(level: LevelConfig, profile: CareerProfile, options: SpawnOptions = {}): SpawnResult {
     const career = getCareer(profile.careerId);
-    const pools = buildPools(career, profile);
+    const pools = buildPools(career);
     const sp = CONFIG.spawn;
     const gy = CONFIG.groundY;
+    const difficulty = getDifficulty(options.difficultyId);
 
     const milestones = level.milestones.map((m) => new Milestone(m.x, m.label));
     const obstacles: Obstacle[] = [];
     const collectibles: Collectible[] = [];
     const powerUps: PowerUp[] = [];
+    const challenges: ChallengePickup[] = [];
 
     let maxScore = milestones.length * CONFIG.scoring.milestone;
     let eventsUsed = 0;
@@ -90,7 +91,6 @@ export class SpawnSystem {
     let lastKind: 'obstacle' | 'collectible' | null = null;
     let cursor = sp.firstX;
     const endX = level.length - sp.endMargin;
-    const guaranteedIds = [...(options.guaranteedCollectibleIds ?? [])];
 
     const zones = level.milestones.map(
       (m) => [m.x - sp.milestoneClearance, m.x + sp.milestoneClearance] as const,
@@ -123,21 +123,22 @@ export class SpawnSystem {
       }
 
       if (kind === 'obstacle') {
-        const def = this.pickObstacle(level, eventsUsed);
+        const def = this.pickObstacle(level, eventsUsed, difficulty);
         if (def.kind === 'event') eventsUsed += 1;
         obstacles.push(new Obstacle(def, Math.round(cursor), gy));
         cursor +=
-          level.speed * (sp.obstacleGapMinSeconds + this.rng() * sp.obstacleGapJitterSeconds);
+          level.speed *
+          (sp.obstacleGapMinSeconds + this.rng() * sp.obstacleGapJitterSeconds) *
+          difficulty.obstacleGapMultiplier;
       } else {
-        const guaranteedId = guaranteedIds.shift();
-        const def = this.pickCollectible(pools, guaranteedId);
+        const def = this.pickCollectible(pools);
         const highLane = this.rng() < sp.highCollectibleChance;
         const lift = highLane
           ? sp.highCollectibleMinLift + this.rng() * sp.highCollectibleLiftRange
           : sp.collectibleMinLift + this.rng() * sp.collectibleLiftRange;
         const size = sp.collectibleSize;
         collectibles.push(new Collectible(def, nextUid++, Math.round(cursor), gy - lift, size));
-        maxScore += collectibleMaxPoints(def, pools.required.has(def.id));
+        maxScore += collectibleMaxPoints(def);
 
         // Reserve room for the fragment arc plus a landing gap.
         const fragmentSpan =
@@ -164,7 +165,11 @@ export class SpawnSystem {
       safeCandidates.push(x);
     }
     const availableDistance = endX - sp.firstX;
-    const powerUpCount = Math.min(3, Math.max(1, Math.floor(availableDistance / sp.powerUpGap)));
+    const basePowerUpCount = Math.min(3, Math.max(1, Math.floor(availableDistance / sp.powerUpGap)));
+    const powerUpCount = Math.min(
+      4,
+      Math.max(1, Math.round(basePowerUpCount * difficulty.powerUpCountMultiplier)),
+    );
     for (let i = 0; i < powerUpCount && safeCandidates.length > 0; i++) {
       const targetX = sp.firstX + sp.powerUpGap * (0.55 + i);
       let candidateIndex = 0;
@@ -181,19 +186,61 @@ export class SpawnSystem {
       }
     }
 
-    return { obstacles, collectibles, milestones, powerUps, maxScore };
+    const completedChallenges = new Set(options.completedChallengeIds ?? []);
+    const unseenChallenges = RECRUITMENT_CHALLENGES.filter(
+      (challenge) => !completedChallenges.has(challenge.id),
+    );
+    const challengePool = unseenChallenges.length > 0 ? unseenChallenges : RECRUITMENT_CHALLENGES;
+    const usedChallengeIds = new Set<string>();
+    for (let i = 0; i < difficulty.challengeCount && safeCandidates.length > 0; i++) {
+      const targetX = sp.firstX + sp.powerUpGap * (0.95 + i * 1.15);
+      let candidateIndex = 0;
+      for (let index = 1; index < safeCandidates.length; index++) {
+        if (Math.abs(safeCandidates[index] - targetX) < Math.abs(safeCandidates[candidateIndex] - targetX)) {
+          candidateIndex = index;
+        }
+      }
+      const [candidateX] = safeCandidates.splice(candidateIndex, 1);
+      const unused = challengePool.filter((challenge) => !usedChallengeIds.has(challenge.id));
+      const def = pickOne(this.rng, unused.length > 0 ? unused : challengePool);
+      usedChallengeIds.add(def.id);
+      challenges.push(new ChallengePickup(def, Math.round(candidateX), gy - 108, sp.challengeSize));
+      maxScore += CONFIG.scoring.challengeBonus;
+      for (let index = safeCandidates.length - 1; index >= 0; index--) {
+        if (Math.abs(safeCandidates[index] - candidateX) < 360) safeCandidates.splice(index, 1);
+      }
+    }
+
+    return { obstacles, collectibles, milestones, powerUps, challenges, maxScore };
   }
 
-  private pickObstacle(level: LevelConfig, eventsUsed: number): ObstacleDef {
+  private pickObstacle(
+    level: LevelConfig,
+    eventsUsed: number,
+    difficulty: ReturnType<typeof getDifficulty>,
+  ): ObstacleDef {
     const pool = level.obstaclePool.map(getObstacle);
     const physical = pool.filter((o) => o.kind === 'physical');
     const events = pool.filter((o) => o.kind === 'event');
 
     const canEvent = events.length > 0 && eventsUsed < level.maxEvents;
-    const wantEvent = canEvent && this.rng() < level.eventChance;
+    const wantEvent =
+      canEvent && this.rng() < Math.min(1, level.eventChance * difficulty.eventChanceMultiplier);
+    const wantsAiObstacle =
+      difficulty.aiObstacleBias > 0 &&
+      this.rng() < difficulty.aiObstacleBias &&
+      pool.some((obstacle) => obstacle.id === 'ai-replacement');
+    const wantsRequirementsObstacle =
+      difficulty.requirementsObstacleBias > 0 &&
+      this.rng() < difficulty.requirementsObstacleBias &&
+      pool.some((obstacle) => obstacle.id === 'unrealistic-requirements');
 
     let candidates: ObstacleDef[];
-    if (wantEvent) candidates = events;
+    if (!wantEvent && wantsAiObstacle) {
+      candidates = pool.filter((obstacle) => obstacle.id === 'ai-replacement');
+    } else if (!wantEvent && wantsRequirementsObstacle) {
+      candidates = pool.filter((obstacle) => obstacle.id === 'unrealistic-requirements');
+    } else if (wantEvent) candidates = events;
     else if (physical.length > 0) candidates = physical;
     else candidates = events;
 
@@ -207,20 +254,14 @@ export class SpawnSystem {
     return def;
   }
 
-  private pickCollectible(pools: Pools, guaranteedId?: string): CollectibleDef {
-    if (guaranteedId) {
-      const guaranteed = COLLECTIBLE_BY_ID[guaranteedId];
-      if (!guaranteed) throw new Error(`Unknown guaranteed collectible "${guaranteedId}"`);
-      this.lastCollectibleId = guaranteed.id;
-      return guaranteed;
-    }
+  private pickCollectible(pools: Pools): CollectibleDef {
     const preferPool =
       pools.rest.length === 0 ||
-      pools.preferred.length === 0 ||
-      this.rng() < CONFIG.spawn.preferredBias;
+      pools.roleContext.length === 0 ||
+      this.rng() < CONFIG.spawn.roleContextBias;
 
     let candidates =
-      preferPool && pools.preferred.length > 0 ? pools.preferred : pools.rest;
+      preferPool && pools.roleContext.length > 0 ? pools.roleContext : pools.rest;
 
     if (candidates.length > 1) {
       const withoutLast = candidates.filter((c) => c.id !== this.lastCollectibleId);

@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-18T00:00:00Z",
+  "title": "Design System: Career Survival",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink Green",
+        "canonical": "#17211d",
+        "tonalRamp": ["#080b09", "#111814", "#17211d", "#29362e", "#435148", "#68756a", "#9aa295", "#e7ece3"]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "CV Paper",
+        "canonical": "#e5d7b5",
+        "tonalRamp": ["#27251e", "#4b4535", "#74694e", "#a0926e", "#cabb98", "#d7cba9", "#e5d7b5", "#f7f0dd"]
+      },
+      "rust": {
+        "role": "primary",
+        "displayName": "Decision Rust",
+        "canonical": "#bd5141",
+        "tonalRamp": ["#321916", "#54251f", "#78332b", "#9d4337", "#bd5141", "#d06b56", "#e18b70", "#f0b89b"]
+      },
+      "amber": {
+        "role": "secondary",
+        "displayName": "Archive Amber",
+        "canonical": "#e2b765",
+        "tonalRamp": ["#30220e", "#5a3d19", "#8a622d", "#bd8a45", "#e2b765", "#edca87", "#f5dba9", "#fbefd5"]
+      },
+      "leaf": {
+        "role": "tertiary",
+        "displayName": "Status Leaf",
+        "canonical": "#a9bf70",
+        "tonalRamp": ["#1d2612", "#394a21", "#5e7536", "#849d50", "#a9bf70", "#c2d48f", "#d9e5b4", "#f0f5df"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Shareware Display",
+        "purpose": "Wordmark and major outcome or screen titles."
+      },
+      "headline": {
+        "displayName": "Decision Headline",
+        "purpose": "Large result and market-decision headlines."
+      },
+      "body": {
+        "displayName": "Workhorse Sans",
+        "purpose": "Role copy, instructions, dialogue, and knowledge definitions."
+      },
+      "label": {
+        "displayName": "Measured Label",
+        "purpose": "Keys, scores, short statuses, and compact technical metadata."
+      }
+    },
+    "shadows": [
+      {
+        "name": "stage-ambient",
+        "value": "0 24px 70px rgba(0, 0, 0, 0.68)",
+        "purpose": "Separate the game viewport from the browser surround."
+      },
+      {
+        "name": "panel-ambient",
+        "value": "0 18px 48px rgba(0, 0, 0, 0.44)",
+        "purpose": "Lift a major paper or pause panel from the world."
+      },
+      {
+        "name": "toast-ambient",
+        "value": "0 8px 18px rgba(0, 0, 0, 0.28)",
+        "purpose": "Give brief gameplay feedback a small amount of separation."
+      }
+    ],
+    "motion": [
+      {
+        "name": "menu-arrive",
+        "value": "260ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Bring the candidate file into view on the home screen."
+      },
+      {
+        "name": "stamp-in",
+        "value": "220ms cubic-bezier(0.16, 0.84, 0.2, 1)",
+        "purpose": "Give an event slip a brief stamped arrival."
+      },
+      {
+        "name": "toast-arrive",
+        "value": "170ms cubic-bezier(0.18, 0.78, 0.22, 1)",
+        "purpose": "Acknowledge pickups and milestones without obscuring the run."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "760px"
+      },
+      {
+        "name": "dense",
+        "value": "520px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The leading action on paper and game-state panels.",
+      "html": "<button class=\"ds-btn-primary\">PLAY</button>",
+      "css": ".ds-btn-primary { min-height: 38px; padding: 8px 13px; border: 1px solid #d67559; border-bottom: 3px solid #7d332c; background: #bd5141; color: #f2e8cc; font: 800 14px system-ui, sans-serif; } .ds-btn-primary:hover { background: #cb604b; } .ds-btn-primary:focus-visible { outline: 3px solid #e2b765; outline-offset: 3px; } .ds-btn-primary:active { transform: translateY(2px); border-bottom-width: 1px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "A tactile alternate action that stays visually quieter than the main action.",
+      "html": "<button class=\"ds-btn-secondary\">KNOWLEDGE JOURNAL</button>",
+      "css": ".ds-btn-secondary { min-height: 38px; padding: 8px 13px; border: 1px solid #716a52; border-bottom: 3px solid #4d4a3b; background: #303b33; color: #f0e7ce; font: 750 12px system-ui, sans-serif; } .ds-btn-secondary:hover { background: #3a493d; } .ds-btn-secondary:focus-visible { outline: 3px solid #e2b765; outline-offset: 3px; } .ds-btn-secondary:active { transform: translateY(2px); border-bottom-width: 1px; }"
+    },
+    {
+      "name": "Role Roster Row",
+      "kind": "custom",
+      "refersTo": "career-row",
+      "description": "A selectable archetype with its best score and humorous line.",
+      "html": "<button class=\"ds-role-row\"><span class=\"ds-role-mark\">BE</span><span><b>Backend Developer</b><small>Keeps the lights on, then gets paged for the lights.</small></span><strong>451</strong></button>",
+      "css": ".ds-role-row { display: grid; width: 100%; min-height: 32px; grid-template-columns: 25px minmax(0, 1fr) auto; align-items: center; gap: 7px; padding: 3px 7px; border: 0; border-bottom: 1px solid #39443b; background: transparent; color: #efe5cc; text-align: left; } .ds-role-row:hover { background: #29352d; } .ds-role-row[aria-pressed='true'] { background: #e5d7b5; color: #17211d; } .ds-role-mark { display: grid; width: 25px; height: 24px; place-items: center; background: #c5ac72; color: #262c23; font: 700 9px 'Courier New', monospace; }"
+    },
+    {
+      "name": "Recruitment Journey",
+      "kind": "custom",
+      "refersTo": "hud-journey",
+      "description": "Four milestones show run progress without implying a guaranteed offer.",
+      "html": "<div class=\"ds-journey\"><span class=\"ds-step ds-step-current\">1 <b>CV FILED</b></span><span class=\"ds-track\"><i></i></span><span class=\"ds-step\">2 <b>SCREENING</b></span></div>",
+      "css": ".ds-journey { display: flex; align-items: center; gap: 8px; color: #bbb69e; font: 700 8px 'Courier New', monospace; } .ds-step-current { color: #e2b765; } .ds-track { height: 5px; flex: 1; border: 1px solid #81765f; background: #101714; } .ds-track i { display: block; width: 25%; height: 100%; background: #e2b765; }"
+    },
+    {
+      "name": "Paper Overlay",
+      "kind": "card",
+      "refersTo": "paper-panel",
+      "description": "A reading surface for events, interviews, and collected knowledge.",
+      "html": "<section class=\"ds-paper\"><h2>Hiring freeze</h2><p>The role was paused because someone discovered the budget.</p></section>",
+      "css": ".ds-paper { padding: 22px 24px; border: 2px solid #9d8e6e; background: #e5d7b5; color: #17211d; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.44); } .ds-paper h2 { margin: 0 0 8px; font: 400 22px/1.1 'Bowlby One SC', sans-serif; } .ds-paper p { margin: 0; color: #3d443a; font: 12px/1.5 system-ui, sans-serif; }"
+    },
+    {
+      "name": "Decision Stamp",
+      "kind": "custom",
+      "refersTo": "decision-stamp",
+      "description": "The market's unpredictable result, expressed as a physical stamp.",
+      "html": "<span class=\"ds-stamp\">REJECTED</span>",
+      "css": ".ds-stamp { display: inline-block; padding: 4px 8px; border: 3px solid #aa493c; color: #a64439; font: 400 19px/1 'Bowlby One SC', sans-serif; transform: rotate(-7deg); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Shareware Hiring Machine",
+    "overview": "Career Survival starts as a warm 1998 shareware platformer and becomes increasingly occupied by the artificial machinery of hiring. Each era changes the scenery and its material cues—paper CVs and beige computers, portal-era offices, then server rooms and synthetic status lights—without changing the candidate or making the playfield harder to read.\n\nThe HTML interface borrows from game packaging, paper files, office slips, and red decision stamps. Canvas owns the scrolling world and illustrated game objects; HTML/CSS owns menus, reading, controls, and text-heavy states. The visual identity is arcade first, with recruitment bureaucracy as its satire—not an HR dashboard in costume.",
+    "keyCharacteristics": [
+      "Ink-dark game space, paper-colored documents, and a restrained rust stamp.",
+      "Shareware display lettering for the wordmark and major outcomes; workhorse sans-serif for reading.",
+      "A persistent candidate silhouette across all three eras.",
+      "Rectangular, purpose-driven controls and printed-file structures.",
+      "Role selection changes flavor and collectible weighting, never eligibility."
+    ],
+    "rules": [
+      {
+        "name": "The Stamp Rule",
+        "body": "Rust marks a real action or decision—play, penalty, or outcome—not a decorative accent scattered across the interface.",
+        "section": "colors"
+      },
+      {
+        "name": "The Era Shift Rule",
+        "body": "Keep component structure stable while Canvas color and scenery progress from `1998` amber (`#9b5b3e`) through `2010` portal slate (`#557887`) to `2026` synthetic dusk (`#181d31`).",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do keep the 1998 → 2010 → 2026 story legible through scenery and era colors.",
+      "Do use the rust primary action for the main action and decision stamps.",
+      "Do keep roles as flavor and collectible-frequency context, not builds or employment gates.",
+      "Do keep long explanations in results and the Knowledge Journal.",
+      "Do preserve a visible game world behind pause and event overlays."
+    ],
+    "donts": [
+      "Don't turn the interface into an HR dashboard or a generic pixel-art template.",
+      "Don't use monospace for body copy or display lettering.",
+      "Don't add glow as a general-purpose accent or decorative interface gradients.",
+      "Don't imply that score, role, technology, or fragments guarantee an offer.",
+      "Don't place long definitions or dense notifications over active gameplay."
+    ]
+  }
+}

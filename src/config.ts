@@ -37,12 +37,17 @@ export const CONFIG = {
   },
 
   scoring: {
-    requiredTech: 10,
-    optionalTech: 5,
+    technology: 5,
+    rarityBonus: {
+      common: 0,
+      rare: 3,
+      special: 7,
+    },
     fragment: 2,
     milestone: 5,
     specialBonus: 10,
     combinationBonus: 15,
+    challengeBonus: 5,
   },
 
   stumble: {
@@ -54,33 +59,19 @@ export const CONFIG = {
     /** How long the post-hit slowdown lasts before normal running resumes (seconds). */
     slowDurationSeconds: 1.2,
   },
-
   offer: {
     baseChance: 0.15,
     scoreWeight: 0.75,
     maxChance: 0.9,
-    /** A surprise restructuring can override a rolled offer. */
-    marketOverrideChance: 0.08,
   },
-
-  /** Satirical reasons a rejection can cite, even for a near-perfect run. */
-  rejectionReasons: [
-    'Position cancelled.',
-    'Internal candidate selected.',
-    'Hiring budget frozen.',
-    'Company decided to replace the entire team with AI agents.',
-    'They went with someone who had 15 years of experience in a 2-year-old framework.',
-    'The role was "paused" pending a synergy realignment.',
-    'Position eliminated during organizational restructuring.',
-  ],
 
   spawn: {
     /** First entity placement at the start of a level (world x). */
     firstX: 960,
     /** Stop spawning obstacles/collectibles this far before the finish line. */
     endMargin: 550,
-    /** Probability that a spawned collectible comes from the preferred pool. */
-    preferredBias: 0.7,
+    /** Probability that a spawned collectible fits the selected role's context. */
+    roleContextBias: 0.7,
     /** Minimum clearance between spawn slots and milestone triggers. */
     milestoneClearance: 150,
     /** How far past a milestone zone to nudge spawn slots. */
@@ -95,6 +86,7 @@ export const CONFIG = {
     /** Approximate distance between power-up spawn candidates. */
     powerUpGap: 1850,
     powerUpSize: 30,
+    challengeSize: 30,
     collectibleSize: 36,
     collectibleMinLift: 74,
     collectibleLiftRange: 46,

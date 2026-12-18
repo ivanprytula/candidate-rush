@@ -6,24 +6,29 @@ import type { Collectible } from '../entities/Collectible';
 import type { Milestone } from '../entities/Milestone';
 import type { Obstacle } from '../entities/Obstacle';
 import type { PowerUp } from '../entities/PowerUp';
+import type { ChallengePickup } from '../entities/ChallengePickup';
 import { Player } from '../entities/Player';
 import { LEVELS, type LevelConfig } from '../levels';
 import { Renderer } from '../render/Renderer';
 import { createSpriteRegistry } from '../render/sprites';
-import { Store } from '../storage';
-import { FRAGMENTS } from '../content/knowledge';
-import { FRAGMENT_RELATIONSHIPS, possibleCombinationBonus } from '../content/knowledgeGraph';
+import { Store, type RunRecord } from '../storage';
+import { possibleCombinationBonus } from '../content/knowledgeGraph';
+import { COLLECTIBLE_BY_ID } from '../content/collectibles';
 import { POWER_UPS } from '../content/powerUps';
+import { ACHIEVEMENTS } from '../content/achievements';
+import { getDifficulty, type DifficultyId } from '../content/difficulties';
 import { CombinationSystem } from '../systems/CombinationSystem';
+import { ChallengeSystem } from '../systems/ChallengeSystem';
+import { AchievementSystem } from '../systems/AchievementSystem';
 import { CollectibleSystem } from '../systems/CollectibleSystem';
 import { EventSystem, hasReachedEvent } from '../systems/EventSystem';
 import { KnowledgeSystem } from '../systems/KnowledgeSystem';
 import { MilestoneSystem } from '../systems/MilestoneSystem';
-import { evaluateCareerOffer, type CareerEvaluation } from '../systems/OfferSystem';
+import { evaluateEnding } from '../systems/OfferSystem';
 import { PowerUpSystem } from '../systems/PowerUpSystem';
 import { ScoringSystem } from '../systems/ScoringSystem';
 import { SpawnSystem } from '../systems/SpawnSystem';
-import { generateVacancy, vacancyMatchPercent, type Vacancy } from '../systems/VacancySystem';
+import { generateVacancy, type Vacancy } from '../systems/VacancySystem';
 import { createUI, type ToastInput, type UIBundle } from '../ui';
 import { Camera } from './Camera';
 import { aabbOverlap, clamp } from './Collision';
@@ -33,10 +38,13 @@ import type { Input } from './Input';
 export type GameState =
   | 'MENU'
   | 'VACANCY_BRIEFING'
+  | 'PROFILE'
   | 'PLAYING'
+  | 'CHALLENGE'
   | 'DIALOG'
   | 'PAUSED'
   | 'LEVEL_TRANSITION'
+  | 'KNOWLEDGE_JOURNAL'
   | 'GAMEOVER';
 
 export interface GameOptions {
@@ -64,7 +72,9 @@ export class Game {
   private readonly milestoneSystem = new MilestoneSystem();
   private readonly knowledge = new KnowledgeSystem();
   private readonly combinations = new CombinationSystem();
+  private readonly challengeSystem = new ChallengeSystem();
   private readonly powerUpSystem = new PowerUpSystem();
+  private readonly achievementSystem = new AchievementSystem();
   private readonly camera = new Camera();
   private readonly player = new Player(CONFIG.player.screenX);
 
@@ -76,13 +86,19 @@ export class Game {
   private collectibles: Collectible[] = [];
   private milestones: Milestone[] = [];
   private powerUps: PowerUp[] = [];
+  private challenges: ChallengePickup[] = [];
   private spawnPlans: ReturnType<SpawnSystem['generate']>[] = [];
   private vacancy: Vacancy | null = null;
+  private difficultyId: DifficultyId = 'realistic';
+  private profileReturnState: 'MENU' | 'GAMEOVER' = 'MENU';
+  private journalReturnState: 'PAUSED' | 'GAMEOVER' = 'PAUSED';
+  private activeChallenge: ChallengePickup | null = null;
   private readonly collectedSkills = new Set<string>();
   private readonly collectedFragments = new Set<string>();
   private readonly possibleFragments = new Set<string>();
   private milestonesReached = 0;
-  private milestonesTotal = 0;
+  private challengesCompleted = 0;
+  private hiddenAbsurdity = 0;
   private maxScoreTotal = 0;
   private runSeed = 0;
   private elapsed = 0;
@@ -106,6 +122,10 @@ export class Game {
       onRestart: () => this.restartRun(),
       onHome: () => this.returnHome(),
       onContinueBriefing: () => this.continueBriefing(),
+      onProfile: () => this.openProfile(),
+      onCloseProfile: () => this.closeProfile(),
+      onJournal: () => this.openKnowledgeJournal(),
+      onCloseJournal: () => this.closeKnowledgeJournal(),
       onReplay: () => this.replay(),
       onChangeCareer: () => this.changeCareer(),
       onContinueTransition: () => this.advanceLevel(),
@@ -156,22 +176,29 @@ export class Game {
     this.ui.dialog.hide();
     this.ui.transition.hide();
     this.ui.vacancyBriefing.hide();
+    this.ui.challenge.hide();
+    this.ui.profile.hide();
+    this.ui.knowledgeJournal.hide();
     this.ui.pause.hide();
     this.ui.gameOver.hide();
     this.ui.hud.hide();
     this.ui.mainMenu.show({
       lastCareerId: this.store.lastCareerId,
-      preferredByCareer: this.store.preferredByCareer,
+      lastDifficultyId: this.store.lastDifficultyId,
       highScores: this.store.highScores,
     });
   }
 
   private startRun(profile: CareerProfile): void {
     if (!CAREERS.some((c) => c.id === profile.careerId)) return;
-    this.profile = { careerId: profile.careerId, preferredIds: [...profile.preferredIds] };
+    this.difficultyId = getDifficulty(profile.difficultyId).id;
+    this.profile = {
+      careerId: profile.careerId,
+      difficultyId: this.difficultyId,
+    };
 
     this.store.setLastCareer(profile.careerId);
-    this.store.setPreferences(profile.careerId, profile.preferredIds);
+    this.store.setLastDifficulty(this.difficultyId);
 
     this.runSeed = randomSeed();
     this.scoring.reset();
@@ -181,17 +208,24 @@ export class Game {
     this.collectedFragments.clear();
     this.possibleFragments.clear();
     this.milestonesReached = 0;
+    this.challengesCompleted = 0;
+    this.hiddenAbsurdity = 0;
     this.levelIndex = 0;
     this.vacancy = generateVacancy(
       getCareer(profile.careerId),
       mulberry32((this.runSeed ^ 0x51f15e) >>> 0),
     );
+    const plannedChallengeIds = new Set(this.store.completedChallenges);
     this.spawnPlans = LEVELS.map((level, index) => {
       const seed = (this.runSeed + index * 7919) >>> 0;
-      const options = index === 0 ? { guaranteedCollectibleIds: this.vacancy!.requiredSkills } : {};
-      return new SpawnSystem(mulberry32(seed)).generate(level, this.profile!, options);
+      const options = {
+        difficultyId: this.difficultyId,
+        completedChallengeIds: [...plannedChallengeIds],
+      };
+      const spawn = new SpawnSystem(mulberry32(seed)).generate(level, this.profile!, options);
+      for (const challenge of spawn.challenges) plannedChallengeIds.add(challenge.def.id);
+      return spawn;
     });
-    this.milestonesTotal = this.spawnPlans.reduce((total, spawn) => total + spawn.milestones.length, 0);
     for (const spawn of this.spawnPlans) {
       for (const collectible of spawn.collectibles) {
         for (const fragmentId of collectible.def.fragments) this.possibleFragments.add(fragmentId);
@@ -204,9 +238,12 @@ export class Game {
     this.ui.mainMenu.hide();
     this.ui.gameOver.hide();
     this.ui.pause.hide();
+    this.ui.knowledgeJournal.hide();
     this.ui.hud.hide();
     this.ui.dialog.hide();
     this.ui.transition.hide();
+    this.ui.challenge.hide();
+    this.ui.profile.hide();
     this.ui.vacancyBriefing.show(this.vacancy);
     this.setState('VACANCY_BRIEFING');
   }
@@ -229,12 +266,14 @@ export class Game {
     this.collectibles = spawn.collectibles;
     this.milestones = spawn.milestones;
     this.powerUps = spawn.powerUps;
+    this.challenges = spawn.challenges;
 
     this.ui.hud.setLevel({
       eraLabel: level.eraLabel,
       levelNumber: this.levelIndex + 1,
       levelCount: LEVELS.length,
       milestoneFractions: level.milestones.map((m) => m.x / level.length),
+      difficultyName: getDifficulty(this.difficultyId).name,
     });
     this.ui.hud.show();
     this.setState('PLAYING');
@@ -282,6 +321,16 @@ export class Game {
       case 'VACANCY_BRIEFING':
         this.showMenu();
         break;
+      case 'PROFILE':
+        this.closeProfile();
+        break;
+      case 'KNOWLEDGE_JOURNAL':
+        this.closeKnowledgeJournal();
+        break;
+      case 'CHALLENGE':
+        if (this.ui.challenge.hasAnswered) this.ui.challenge.continue();
+        else this.ui.challenge.skip();
+        break;
       case 'PAUSED':
         this.resume();
         break;
@@ -315,6 +364,55 @@ export class Game {
     this.showMenu();
   }
 
+  private openProfile(): void {
+    if (this.state !== 'MENU' && this.state !== 'GAMEOVER') return;
+    this.profileReturnState = this.state;
+    this.setState('PROFILE');
+    this.ui.profile.show({
+      lastCareerId: this.store.lastCareerId,
+      lastDifficultyId: this.store.lastDifficultyId,
+      highScores: this.store.highScores,
+      discoveredTechnologies: this.store.discoveredTechnologies,
+      discoveredFragments: this.store.discoveredFragments,
+      unlockedCombinations: this.store.unlockedCombinations,
+      completedChallenges: this.store.completedChallenges,
+      unlockedAchievements: this.store.unlockedAchievements,
+      rejectionCount: this.store.rejectionCount,
+      totalTechnologiesCollected: this.store.totalTechnologiesCollected,
+      totalFragmentsCollected: this.store.totalFragmentsCollected,
+      totalInterviewsCompleted: this.store.totalInterviewsCompleted,
+      totalJobOffers: this.store.totalJobOffers,
+      mostFrequentlyCollectedTechnology: this.store.mostFrequentlyCollectedTechnology,
+      mostAbsurdRejectionReason: this.store.mostAbsurdRejectionReason,
+      runHistory: this.store.runHistory,
+    });
+  }
+
+  private closeProfile(): void {
+    if (this.state !== 'PROFILE') return;
+    this.ui.profile.hide();
+    this.setState(this.profileReturnState);
+    if (this.profileReturnState === 'MENU') this.ui.mainMenu.focusStart();
+  }
+
+  private openKnowledgeJournal(): void {
+    if (this.state !== 'PAUSED' && this.state !== 'GAMEOVER') return;
+    this.journalReturnState = this.state;
+    this.setState('KNOWLEDGE_JOURNAL');
+    this.ui.knowledgeJournal.show({
+      technologyIds: [...this.collectedSkills],
+      fragmentIds: [...this.collectedFragments],
+    });
+  }
+
+  private closeKnowledgeJournal(): void {
+    if (this.state !== 'KNOWLEDGE_JOURNAL') return;
+    this.ui.knowledgeJournal.hide();
+    this.setState(this.journalReturnState);
+    if (this.journalReturnState === 'PAUSED') this.ui.pause.focusJournal();
+    else this.ui.gameOver.focusJournal();
+  }
+
   private replay(): void {
     if (this.state !== 'GAMEOVER' || !this.profile) return;
     this.startRun(this.profile);
@@ -340,31 +438,82 @@ export class Game {
     this.ui.dialog.hide();
     this.ui.transition.hide();
     this.ui.vacancyBriefing.hide();
+    this.ui.challenge.hide();
+    this.ui.knowledgeJournal.hide();
 
     const career = getCareer(this.profile.careerId);
-    const evaluation: CareerEvaluation = {
-      skillMatch: vacancyMatchPercent(this.vacancy!, this.collectedSkills),
-      knowledge:
-        this.possibleFragments.size > 0
-          ? Math.round((this.collectedFragments.size / this.possibleFragments.size) * 100)
-          : 0,
-      careerProgression:
-        this.milestonesTotal > 0
-          ? Math.round((this.milestonesReached / this.milestonesTotal) * 100)
-          : 100,
+    const difficulty = getDifficulty(this.difficultyId);
+    const breakdown = this.scoring.snapshot();
+    const technicalScore =
+      breakdown.points.technology +
+      breakdown.points.fragment +
+      breakdown.points.specialBonus +
+      breakdown.points.combinationBonus;
+    const offer = evaluateEnding(
+      this.scoring.total,
+      this.maxScoreTotal,
+      mulberry32((this.runSeed ^ 0xa53c9e) >>> 0),
+      this.hiddenAbsurdity,
+      difficulty.offerChanceAdjustment,
+    );
+    const runRecord: RunRecord = {
+      id: `${this.runSeed}-${Date.now()}`,
+      playedAt: new Date().toISOString(),
+      careerId: career.id,
+      careerName: career.name,
+      difficultyId: difficulty.id,
+      score: this.scoring.total,
+      offered: offer.offered,
+      rejectionReason: offer.offered ? null : offer.reason,
+      endingId: offer.endingId,
+      technologyCount: this.collectedSkills.size,
+      fragmentCount: this.collectedFragments.size,
+      combinationCount: this.combinations.unlockedCombinationIds.size,
+      milestonesReached: this.milestonesReached,
+      challengeCount: this.challengesCompleted,
+      technicalScore,
+      collectedTechnologyIds: [...this.collectedSkills],
     };
-    const offer = evaluateCareerOffer(evaluation, mulberry32((this.runSeed ^ 0xa53c9e) >>> 0));
+    this.store.recordRun(runRecord);
+    const categories = new Set(
+      [...this.collectedSkills]
+        .map((id) => COLLECTIBLE_BY_ID[id]?.category)
+        .filter((category): category is NonNullable<typeof category> => Boolean(category)),
+    );
+    const newlyUnlockedAchievements = this.achievementSystem
+      .evaluate(
+        {
+          ...runRecord,
+          categoryCount: categories.size,
+          completed2026: this.levelIndex === LEVELS.length - 1,
+          technicalScore,
+        },
+        this.store,
+      )
+      .map((id) => ACHIEVEMENTS.find((achievement) => achievement.id === id)?.name ?? id);
     const { best, isNewHigh } = this.store.submitScore(career.id, this.scoring.total);
     this.ui.gameOver.show({
       careerName: career.name,
-      vacancyTitle: this.vacancy!.title,
-      evaluation,
+      difficultyName: difficulty.name,
+      newlyUnlockedAchievements,
       score: this.scoring.total,
       maxScore: this.maxScoreTotal,
-      breakdown: this.scoring.snapshot(),
+      breakdown,
       offer,
       best,
       isNewHigh,
+      knowledge: {
+        technologyIds: [...this.collectedSkills],
+        fragmentIds: [...this.collectedFragments],
+      },
+      statistics: {
+        technologyCount: this.collectedSkills.size,
+        fragmentCount: this.collectedFragments.size,
+        combinationCount: this.combinations.unlockedCombinationIds.size,
+        milestonesReached: this.milestonesReached,
+        challengeCount: this.challengesCompleted,
+        technicalScore,
+      },
     });
   }
 
@@ -378,8 +527,14 @@ export class Game {
       case 'VACANCY_BRIEFING':
         this.updateVacancyBriefing();
         break;
+      case 'PROFILE':
+      case 'KNOWLEDGE_JOURNAL':
+        break;
       case 'PLAYING':
         this.updatePlaying(dt);
+        break;
+      case 'CHALLENGE':
+        this.updateChallenge();
         break;
       case 'DIALOG':
         this.updateDialog();
@@ -412,6 +567,7 @@ export class Game {
         rightHeld: input.isDown('right'),
       },
       this.level.speed *
+        getDifficulty(this.difficultyId).speedMultiplier *
         (1 + levelProgress * 0.1) *
         this.powerUpSystem.speedMultiplier,
     );
@@ -424,6 +580,15 @@ export class Game {
         title: `${POWER_UPS[type].name} activated`,
         text: POWER_UPS[type].description,
       });
+    }
+
+    const challenge = this.challenges.find(
+      (pickup) => !pickup.collected && aabbOverlap(pickup.aabb, playerBox),
+    );
+    if (challenge) {
+      challenge.collected = true;
+      this.openChallenge(challenge);
+      return;
     }
 
     // Milestones: toast + points.
@@ -451,6 +616,7 @@ export class Game {
           continue;
         }
         const outcome = this.eventSystem.trigger(obstacle.def);
+        this.hiddenAbsurdity += 1;
         this.setState('DIALOG');
         this.ui.dialog.show(
           {
@@ -473,25 +639,18 @@ export class Game {
     for (const pickup of this.knowledge.update(playerBox, this.scoring, this.camera.x)) {
       this.collectedFragments.add(pickup.fragment.id);
       this.store.recordDiscovery('fragment', pickup.fragment.id);
-      const related = (FRAGMENT_RELATIONSHIPS[pickup.fragment.id] ?? [])
-        .map((id) => FRAGMENTS[id]?.name)
-        .filter((name): name is string => Boolean(name));
-      const relatedText = related.length > 0 ? `Related: ${related.join(', ')}.` : '';
       this.emitToast({
         kind: 'fragment',
         title: pickup.fragment.name,
-        text: [pickup.fragment.explanation, relatedText].filter(Boolean).join(' '),
+        text: pickup.fragment.mnemonic ?? pickup.fragment.name,
         points: CONFIG.scoring.fragment,
-        ...(pickup.fragment.readingUrl
-          ? { link: { label: 'Further reading', url: pickup.fragment.readingUrl } }
-          : {}),
       });
       for (const combo of this.combinations.addFragment(pickup.fragment.id, this.scoring)) {
         this.store.recordDiscovery('combination', combo.combination.id);
         this.emitToast({
           kind: 'bonus',
           title: `${combo.combination.name} unlocked`,
-          text: combo.combination.description,
+          text: combo.combination.mnemonic,
           points: combo.points,
         });
       }
@@ -499,7 +658,7 @@ export class Game {
         this.emitToast({
           kind: 'bonus',
           title: `Special bonus — ${pickup.completedCollectible} mastered`,
-          text: 'Every knowledge fragment from this technology collected.',
+          text: 'Complete fragment set',
           points: CONFIG.scoring.specialBonus,
         });
       }
@@ -559,20 +718,50 @@ export class Game {
   }
 
   private collectTechnology(c: Collectible): void {
-    const career = getCareer(this.profile!.careerId);
-    const required = career.required.includes(c.def.id);
     this.collectedSkills.add(c.def.id);
     this.store.recordDiscovery('technology', c.def.id);
-    this.scoring.add(required ? 'requiredTech' : 'optionalTech');
+    const points = this.scoring.addTechnology(c.def);
     this.emitToast({
       kind: 'tech',
       title: `${c.def.name} collected`,
-      text: required
-        ? `Required for ${career.name}. Jump for its knowledge fragments!`
-        : `Optional pick for ${career.name}. Jump for its knowledge fragments!`,
-      points: CONFIG.scoring[required ? 'requiredTech' : 'optionalTech'],
+      text: c.def.mnemonic,
+      points,
     });
     this.knowledge.spawnFromCollectible(c.def, c.x);
+  }
+
+  private openChallenge(challenge: ChallengePickup): void {
+    this.activeChallenge = challenge;
+    this.setState('CHALLENGE');
+    this.ui.challenge.show(
+      challenge.def,
+      (answer) => this.answerChallenge(answer),
+      () => this.finishChallenge(),
+      () => this.finishChallenge(),
+    );
+  }
+
+  private answerChallenge(answer: number): { points: number; response: string } {
+    const challenge = this.activeChallenge?.def;
+    if (!challenge) return { points: 0, response: '' };
+    const result = this.challengeSystem.answer(challenge, answer);
+    this.challengesCompleted += 1;
+    this.store.recordChallengeCompletion(challenge.id);
+    this.hiddenAbsurdity += result.absurdity;
+    const points =
+      result.points >= 0
+        ? this.scoring.add('challengeBonus', result.points)
+        : -this.scoring.addPenalty(-result.points);
+    return {
+      points,
+      response: result.response,
+    };
+  }
+
+  private finishChallenge(): void {
+    if (this.state !== 'CHALLENGE') return;
+    this.activeChallenge = null;
+    this.setState('PLAYING');
   }
 
   private emitToast(toast: ToastInput): void {
@@ -589,6 +778,13 @@ export class Game {
       this.input.consumePress('confirm') ||
       this.input.consumePress('jump');
     if (continued) this.continueBriefing();
+  }
+
+  private updateChallenge(): void {
+    if (this.input.consumePress('answer1')) this.ui.challenge.choose(0);
+    else if (this.input.consumePress('answer2')) this.ui.challenge.choose(1);
+    else if (this.input.consumePress('answer3')) this.ui.challenge.choose(2);
+    else if (this.input.consumePress('answer4')) this.ui.challenge.choose(3);
   }
 
   private updatePaused(): void {
@@ -623,7 +819,16 @@ export class Game {
       case 'PLAYING':
       case 'DIALOG':
       case 'PAUSED':
+      case 'CHALLENGE':
         this.renderWorld();
+        break;
+      case 'KNOWLEDGE_JOURNAL':
+        if (this.journalReturnState === 'PAUSED') this.renderWorld();
+        else this.renderBackdropOnly(LEVELS[LEVELS.length - 1].palette, this.elapsed * 12);
+        break;
+      case 'PROFILE':
+        if (this.profileReturnState === 'MENU') this.renderAttract();
+        else this.renderBackdropOnly(LEVELS[LEVELS.length - 1].palette, this.elapsed * 12);
         break;
       case 'LEVEL_TRANSITION': {
         const next = LEVELS[Math.min(this.levelIndex + 1, LEVELS.length - 1)];
@@ -669,7 +874,8 @@ export class Game {
     const r = this.renderer;
     const viewRight = cameraX + CONFIG.canvas.width + 60;
 
-    r.drawBackdrop(level.palette, cameraX, time);
+    const levelProgress = clamp(this.player.x / level.length, 0, 1);
+    r.drawBackdrop(level.palette, cameraX, time, levelProgress);
     r.drawGround(level.palette, cameraX);
 
     r.withWorld(cameraX, () => {
@@ -696,13 +902,19 @@ export class Game {
       for (const f of this.knowledge.fragments) {
         if (f.collected) continue;
         if (f.x + f.size < cameraX - 40 || f.x > viewRight) continue;
-        r.drawFragment(f.x, f.y, f.size, time);
+        r.drawFragment(f.def, f.x, f.y, f.size, time);
       }
 
       for (const powerUp of this.powerUps) {
         if (powerUp.collected) continue;
         if (powerUp.x + powerUp.size < cameraX - 40 || powerUp.x > viewRight) continue;
         r.drawPowerUp(powerUp.type, powerUp.x, powerUp.y, powerUp.size, time);
+      }
+
+      for (const challenge of this.challenges) {
+        if (challenge.collected) continue;
+        if (challenge.x + challenge.size < cameraX - 40 || challenge.x > viewRight) continue;
+        r.drawChallengePickup(challenge.x, challenge.y, challenge.size, time);
       }
 
       const p = this.player;
@@ -727,12 +939,7 @@ export class Game {
       fragments: this.scoring.count('fragment'),
       progress: clamp(this.player.x / this.level.length, 0, 1),
       powerUps: this.powerUpSystem.status,
-      vacancy: {
-        requiredMatched: this.vacancy!.requiredSkills.filter((id) => this.collectedSkills.has(id)).length,
-        requiredTotal: this.vacancy!.requiredSkills.length,
-        niceMatched: this.vacancy!.niceToHaveSkills.filter((id) => this.collectedSkills.has(id)).length,
-        niceTotal: this.vacancy!.niceToHaveSkills.length,
-      },
+      roleName: this.profile ? getCareer(this.profile.careerId).name : 'Developer',
     });
   }
 }

@@ -21,7 +21,6 @@ export class Dialog {
     this.el.className = 'overlay dialog-overlay hidden';
     this.el.innerHTML = `
       <div class="dialog-card" role="dialog" aria-modal="true">
-        <div class="kicker">INDUSTRY EVENT</div>
         <h2 class="dialog-title"></h2>
         <p class="dialog-text"></p>
         <div class="dialog-effect"></div>

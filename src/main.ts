@@ -10,9 +10,11 @@ const uiRoot = document.getElementById('ui') as HTMLElement;
 /** Scale the fixed 960x540 stage so the whole game fits any desktop window. */
 function fitStage(): void {
   const margin = 20;
+  const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+  const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
   const scale = Math.min(
-    (window.innerWidth - margin) / CONFIG.canvas.width,
-    (window.innerHeight - margin) / CONFIG.canvas.height,
+    (viewportWidth - margin) / CONFIG.canvas.width,
+    (viewportHeight - margin) / CONFIG.canvas.height,
     1.5,
   );
   stage.style.transform = `translate(-50%, -50%) scale(${Math.max(0.3, scale)})`;

@@ -2,29 +2,29 @@ import { CONFIG } from '../config';
 import type { CollectibleDef } from '../content/collectibles';
 
 export type ScoreCategory =
-  | 'requiredTech'
-  | 'optionalTech'
+  | 'technology'
   | 'fragment'
   | 'milestone'
   | 'specialBonus'
-  | 'combinationBonus';
+  | 'combinationBonus'
+  | 'challengeBonus';
 
 export const SCORE_CATEGORIES: ScoreCategory[] = [
-  'requiredTech',
-  'optionalTech',
+  'technology',
   'fragment',
   'milestone',
   'specialBonus',
   'combinationBonus',
+  'challengeBonus',
 ];
 
 export const SCORE_LABELS: Record<ScoreCategory | 'penalty', string> = {
-  requiredTech: 'Required tech collected',
-  optionalTech: 'Optional tech collected',
+  technology: 'Technologies collected',
   fragment: 'Knowledge fragments',
   milestone: 'Milestones reached',
   specialBonus: 'Special bonuses (all fragments of a tech)',
   combinationBonus: 'Knowledge combinations',
+  challengeBonus: 'Recruitment challenges',
   penalty: 'Setbacks (layoffs, freezes, ghosting, stumbles)',
 };
 
@@ -39,23 +39,23 @@ export interface ScoreBreakdown {
 
 function emptyCounts(): Record<ScoreCategory, number> {
   return {
-    requiredTech: 0,
-    optionalTech: 0,
+    technology: 0,
     fragment: 0,
     milestone: 0,
     specialBonus: 0,
     combinationBonus: 0,
+    challengeBonus: 0,
   };
 }
 
 function emptyPoints(): Record<ScoreCategory, number> {
   return {
-    requiredTech: 0,
-    optionalTech: 0,
+    technology: 0,
     fragment: 0,
     milestone: 0,
     specialBonus: 0,
     combinationBonus: 0,
+    challengeBonus: 0,
   };
 }
 
@@ -80,6 +80,12 @@ export class ScoringSystem {
     this.points[category] += points;
     this.total += points;
     return points;
+  }
+
+  addTechnology(def: CollectibleDef): number {
+    const rarityBonus = CONFIG.scoring.rarityBonus[def.rarity];
+    const categoryBonus = def.category === 'buzzword' ? 1 : 0;
+    return this.add('technology', CONFIG.scoring.technology + rarityBonus + categoryBonus);
   }
 
   /**
@@ -110,9 +116,11 @@ export class ScoringSystem {
  * Maximum points one spawned collectible can contribute:
  * its base value + every fragment + the special bonus if it has fragments.
  */
-export function collectibleMaxPoints(def: CollectibleDef, required: boolean): number {
+export function collectibleMaxPoints(def: CollectibleDef): number {
   const s = CONFIG.scoring;
-  const base = required ? s.requiredTech : s.optionalTech;
+  const rarityBonus = s.rarityBonus[def.rarity];
+  const categoryBonus = def.category === 'buzzword' ? 1 : 0;
+  const base = s.technology + rarityBonus + categoryBonus;
   const fragments = def.fragments.length * s.fragment;
   const bonus = def.fragments.length > 0 ? s.specialBonus : 0;
   return base + fragments + bonus;

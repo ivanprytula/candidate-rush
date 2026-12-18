@@ -150,9 +150,8 @@ export function createSpriteRegistry(): SpriteRegistry {
       new ShapeSprite({
         shape: 'diamond',
         fill: color,
-        stroke: '#ffffff',
-        lineWidth: 2,
-        glow: color,
+        stroke: '#f0e5c7',
+        lineWidth: 1.5,
       }),
     );
   }
@@ -162,9 +161,8 @@ export function createSpriteRegistry(): SpriteRegistry {
     new ShapeSprite({
       shape: 'diamond',
       fill: '#ffe066',
-      stroke: '#fff7c2',
+      stroke: '#f0e5c7',
       lineWidth: 1.5,
-      glow: '#ffd43b',
     }),
   );
 

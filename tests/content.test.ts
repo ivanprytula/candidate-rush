@@ -3,6 +3,9 @@ import { CONFIG } from '../src/config';
 import { CAREERS, CAREER_BY_ID } from '../src/career/careerData';
 import { ALL_COLLECTIBLE_IDS, COLLECTIBLES, COLLECTIBLE_BY_ID } from '../src/content/collectibles';
 import { FRAGMENTS } from '../src/content/knowledge';
+import { RECRUITMENT_CHALLENGES } from '../src/content/challenges';
+import { ACHIEVEMENTS } from '../src/content/achievements';
+import { DIFFICULTIES } from '../src/content/difficulties';
 import { OBSTACLES, OBSTACLE_BY_ID } from '../src/content/obstacles';
 import { jumpAirtime, jumpHeight } from '../src/game/Physics';
 import { LEVELS } from '../src/levels';
@@ -16,6 +19,8 @@ describe('content integrity', () => {
     for (const c of COLLECTIBLES) {
       expect(COLLECTIBLE_BY_ID[c.id]).toBe(c);
       expect(c.name.length).toBeGreaterThan(0);
+      expect(c.mnemonic.split(/\s+/).length).toBeGreaterThanOrEqual(2);
+      expect(c.mnemonic.split(/\s+/).length).toBeLessThanOrEqual(4);
       expect(c.description.length).toBeGreaterThan(10);
       expect(c.fragments.length).toBeGreaterThanOrEqual(1);
       expect(c.relatedIds.length).toBeGreaterThan(0);
@@ -31,6 +36,10 @@ describe('content integrity', () => {
         expect(fragment.id).toBe(fragmentId);
         expect(fragment.name.length).toBeGreaterThan(0);
         expect(fragment.explanation.length).toBeGreaterThan(20);
+        expect(fragment.mnemonic?.split(/\s+/).length).toBeGreaterThanOrEqual(2);
+        expect(fragment.mnemonic?.split(/\s+/).length).toBeLessThanOrEqual(4);
+        expect(fragment.difficulty).toBeGreaterThanOrEqual(1);
+        expect(fragment.difficulty).toBeLessThanOrEqual(3);
       }
       expect(new Set(c.fragments).size).toBe(c.fragments.length);
     }
@@ -44,17 +53,42 @@ describe('content integrity', () => {
     for (const f of fragments) {
       expect(FRAGMENTS[f.id]).toBe(f);
       expect(f.explanation.split(/\s+/).length).toBeGreaterThanOrEqual(8);
+      expect(f.mnemonic).toBeTruthy();
+      expect(f.difficulty).toBeDefined();
     }
   });
 
   it('includes the Iteration 2 collectible categories and expanded catalog', () => {
     expect(COLLECTIBLES.length).toBeGreaterThanOrEqual(29);
     expect(new Set(COLLECTIBLES.map((item) => item.category))).toEqual(
-      new Set(['language', 'framework', 'database', 'cloud', 'tool', 'concept', 'skill', 'architecture', 'infrastructure', 'ai']),
+      new Set(['language', 'framework', 'database', 'cloud', 'tool', 'concept', 'skill', 'architecture', 'infrastructure', 'ai', 'buzzword']),
     );
     for (const id of ['mongodb', 'git', 'linux', 'microservices', 'oauth2', 'agents', 'event-driven']) {
       expect(COLLECTIBLE_BY_ID[id]).toBeDefined();
     }
+  });
+
+  it('keeps challenge, achievement and difficulty content valid', () => {
+    expect(new Set(RECRUITMENT_CHALLENGES.map((challenge) => challenge.id)).size).toBe(
+      RECRUITMENT_CHALLENGES.length,
+    );
+    for (const challenge of RECRUITMENT_CHALLENGES) {
+      expect(challenge.options).toHaveLength(4);
+      expect(challenge.prompt.length).toBeGreaterThan(20);
+      for (const option of challenge.options) {
+        expect(option.label.length).toBeGreaterThan(0);
+        expect(option.response.length).toBeGreaterThan(20);
+        expect(option.points).toBeGreaterThanOrEqual(0);
+        expect(option.points).toBeLessThanOrEqual(5);
+        expect(option.absurdity).toBeGreaterThanOrEqual(0);
+      }
+    }
+    expect(new Set(ACHIEVEMENTS.map((achievement) => achievement.id)).size).toBe(
+      ACHIEVEMENTS.length,
+    );
+    expect(new Set(DIFFICULTIES.map((difficulty) => difficulty.id)).size).toBe(
+      DIFFICULTIES.length,
+    );
   });
 
   it('keeps the high collectible lane within double-jump reach', () => {
@@ -76,29 +110,28 @@ describe('content integrity', () => {
       for (const careerId of c.careers) expect(CAREER_BY_ID[careerId], `${c.id} -> ${careerId}`).toBeDefined();
     }
     for (const career of CAREERS) {
-      for (const id of [...career.required, ...career.optional]) referenced.add(id);
+      expect(career.contextCollectibles.length).toBeGreaterThanOrEqual(4);
+      expect(new Set(career.contextCollectibles).size).toBe(career.contextCollectibles.length);
+      for (const id of career.contextCollectibles) {
+        expect(COLLECTIBLE_BY_ID[id], `${career.id} -> ${id}`).toBeDefined();
+        referenced.add(id);
+      }
     }
     for (const c of COLLECTIBLES) expect(referenced.has(c.id), `${c.id} not in any career`).toBe(true);
   });
 
-  it('career definitions are valid and pools are distinct', () => {
-    expect(CAREERS).toHaveLength(7);
+  it('career roles provide contextual pools without required builds', () => {
+    expect(CAREERS).toHaveLength(10);
     expect(new Set(CAREERS.map((c) => c.id)).size).toBe(CAREERS.length);
-    const requiredSignatures = new Set<string>();
     for (const career of CAREERS) {
-      expect(career.required.length).toBeGreaterThanOrEqual(3);
-      for (const id of [...career.required, ...career.optional]) {
-        expect(COLLECTIBLE_BY_ID[id], `${career.id} -> ${id}`).toBeDefined();
-      }
-      expect(new Set(career.required).size).toBe(career.required.length);
-      for (const id of career.optional) expect(career.required).not.toContain(id);
-      requiredSignatures.add([...career.required].sort().join(','));
+      expect(career.name.length).toBeGreaterThan(0);
+      expect(career.tagline.length).toBeGreaterThan(10);
+      expect(career.contextCollectibles.length).toBeGreaterThan(0);
     }
-    // Different careers require different technologies.
-    expect(requiredSignatures.size).toBe(CAREERS.length);
-    // The unicorn requires everything.
-    const unicorn = CAREER_BY_ID.unicorn;
-    expect([...unicorn.required].sort()).toEqual([...ALL_COLLECTIBLE_IDS].sort());
+    expect(CAREER_BY_ID.qa).toBeDefined();
+    expect(CAREER_BY_ID.ux).toBeDefined();
+    expect(CAREER_BY_ID.data).toBeDefined();
+    expect(CAREER_BY_ID.product).toBeDefined();
   });
 
   it('obstacle definitions are valid', () => {

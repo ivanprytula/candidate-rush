@@ -1,5 +1,7 @@
 import { formatScore, hideElement, isShown, showElement } from './dom';
-import type { CareerEvaluation, OfferResult } from '../systems/OfferSystem';
+import type { KnowledgeCollection } from './KnowledgeJournal';
+import { renderKnowledgeGroups } from './KnowledgeJournal';
+import type { OfferResult } from '../systems/OfferSystem';
 import {
   SCORE_CATEGORIES,
   SCORE_LABELS,
@@ -14,13 +16,24 @@ export interface GameOverData {
   offer: OfferResult;
   best: number;
   isNewHigh: boolean;
-  vacancyTitle: string;
-  evaluation: CareerEvaluation;
+  knowledge: KnowledgeCollection;
+  statistics: {
+    technologyCount: number;
+    fragmentCount: number;
+    combinationCount: number;
+    milestonesReached: number;
+    challengeCount: number;
+    technicalScore: number;
+  };
+  difficultyName: string;
+  newlyUnlockedAchievements: string[];
 }
 
 export interface GameOverCallbacks {
   onReplay: () => void;
   onChangeCareer: () => void;
+  onProfile: () => void;
+  onJournal: () => void;
 }
 
 function esc(value: string): string {
@@ -40,7 +53,7 @@ function esc(value: string): string {
   });
 }
 
-/** Final evaluation: score breakdown, offer/rejection and replay actions. */
+/** Final market decision, run score and end-of-run knowledge. */
 export class GameOver {
   private readonly el: HTMLDivElement;
   private readonly cardEl: HTMLElement;
@@ -61,6 +74,8 @@ export class GameOver {
       if (!target) return;
       if (target.dataset.act === 'replay') callbacks.onReplay();
       else if (target.dataset.act === 'menu') callbacks.onChangeCareer();
+      else if (target.dataset.act === 'profile') callbacks.onProfile();
+      else if (target.dataset.act === 'journal') callbacks.onJournal();
     });
   }
 
@@ -94,75 +109,105 @@ export class GameOver {
         : `<div class="bd-empty">Nothing collected. Bold strategy.</div>`;
 
     const bannerClass = offer.offered ? 'offer' : 'reject';
-    const headline = offer.offered ? 'JOB OFFER' : 'REJECTION';
-    const sub = offer.offered
-      ? `Lucky you. Offer probability was ${chancePct}% — the dice rolled your way.`
-      : `Offer probability was ${chancePct}%. The dice said no, and the industry provided a reason.`;
+    const headline = offer.endingLabel;
+    const sub = 'Your score nudged the odds. The market kept its veto.';
 
-    const reasonLabel = offer.offered ? 'NEXT STEP' : 'REASON GIVEN';
-    const reasonText = offer.offered
-      ? 'Sign the offer before someone remembers the budget freeze.'
-      : (offer.reason ?? 'No reason given.');
+    const reasonLabel = offer.offered ? 'HOW THIS HAPPENED' : 'THE REASON';
+    const reasonText = offer.reason;
 
     const bestHtml = data.isNewHigh
       ? `<span class="new-high">NEW BEST</span>`
       : '';
-    const evaluationRows = [
-      ['Skill match', data.evaluation.skillMatch],
-      ['Knowledge', data.evaluation.knowledge],
-      ['Career progression', data.evaluation.careerProgression],
-    ]
+    const achievementsHtml =
+      data.newlyUnlockedAchievements.length > 0
+        ? `<div class="gameover-achievements">Achievement unlocked: ${data.newlyUnlockedAchievements.map(esc).join(' · ')}</div>`
+        : '';
+    const stats = [
+      ['Technologies collected', data.statistics.technologyCount],
+      ['Knowledge fragments', data.statistics.fragmentCount],
+      ['Combinations unlocked', data.statistics.combinationCount],
+      ['Milestones reached', data.statistics.milestonesReached],
+      ['Recruitment challenges', data.statistics.challengeCount],
+      ['Technical points', data.statistics.technicalScore],
+    ];
+    const statsHtml = stats
       .map(
         ([label, value]) => `
-          <div class="evaluation-row">
+          <div class="run-stat">
             <span>${label}</span>
-            <b>${value}%</b>
-            <div class="evaluation-track"><i style="width:${value}%"></i></div>
+            <b>${value}</b>
           </div>`,
       )
       .join('');
+    const technologyCount = new Set(data.knowledge.technologyIds).size;
+    const fragmentCount = new Set(data.knowledge.fragmentIds).size;
+    const knowledgeHtml = `
+      <section class="run-knowledge">
+        <header class="run-knowledge-head">
+          <div>
+            <h2>Knowledge collected</h2>
+            <p>${technologyCount} technologies · ${fragmentCount} fragments. Definitions live here, not in the running lane.</p>
+          </div>
+        </header>
+        ${renderKnowledgeGroups(data.knowledge)}
+      </section>`;
 
     this.cardEl.innerHTML = `
-      <div class="result-banner ${bannerClass}">
-        <div class="kicker">FINAL DECISION &mdash; ${career}</div>
-        <h1>${headline}</h1>
-        <p class="result-sub">${esc(sub)}</p>
-      </div>
-      <div class="result-body">
-        <div class="evaluation">
-          <div class="group-label">Match for ${esc(data.vacancyTitle)}</div>
-          ${evaluationRows}
-        </div>
-        <div class="breakdown">
-          <div class="group-label">Score breakdown</div>
-          ${breakdownHtml}
-        </div>
-        <div class="result-meta">
-          <div class="result-total">
-            <span class="lbl">FINAL SCORE</span>
-            <span class="val">${formatScore(data.score)}</span>
-            <span class="of">/ ${formatScore(data.maxScore)} potential</span>
+      <div class="gameover-content">
+        <div class="result-banner ${bannerClass}">
+          <div class="result-headline-row">
+            <div class="result-headline-copy">
+              <h1>${esc(headline)}</h1>
+              <p class="result-difficulty">${career} · ${esc(data.difficultyName)} conditions</p>
+              <p class="result-sub">${esc(sub)}</p>
+            </div>
+            <div class="decision-stamp" aria-label="${offer.offered ? 'Offer' : 'Rejected'}">${offer.offered ? 'OFFER' : 'REJECTED'}</div>
           </div>
-          <div class="result-chance">Offer probability: <b>${chancePct}%</b> ${offer.offered ? '(the dice were kind)' : '(the dice said no)'}</div>
-          <div class="result-reason ${offer.offered ? 'offer-note' : ''}">
-            <span class="reason-label">${reasonLabel}</span>
-            <span class="reason-text">${esc(reasonText)}</span>
-          </div>
-          <div class="result-best">Best for ${career}: <b>${formatScore(data.best)}</b> ${bestHtml}</div>
+          ${achievementsHtml}
         </div>
+        <div class="result-body">
+          <section class="result-performance">
+            <div class="result-total">
+              <span class="lbl">ARCADE SCORE</span>
+              <span class="val">${formatScore(data.score)}</span>
+              <span class="of">/ ${formatScore(data.maxScore)} possible</span>
+            </div>
+            <div class="result-chance">Offer odds: <b>${chancePct}%</b> <span>— not a promise</span></div>
+            <div class="result-reason ${offer.offered ? 'offer-note' : ''}">
+              <span class="reason-label">${reasonLabel}</span>
+              <span class="reason-text">${esc(reasonText)}</span>
+            </div>
+            <div class="result-best">Best for ${career}: <b>${formatScore(data.best)}</b> ${bestHtml}</div>
+          </section>
+          <section class="run-statistics">
+            <h2 class="group-label">Run receipt</h2>
+            <div class="run-stat-grid">${statsHtml}</div>
+          </section>
+          <section class="breakdown">
+            <h2 class="group-label">Score ledger</h2>
+            ${breakdownHtml}
+          </section>
+        </div>
+        ${knowledgeHtml}
       </div>
       <div class="gameover-actions">
         <button type="button" class="btn btn-primary" data-act="replay">Run again <span class="key">ENTER</span></button>
-        <button type="button" class="btn" data-act="menu">Change career</button>
+        <button type="button" class="btn" data-act="journal">Open journal</button>
+        <button type="button" class="btn" data-act="profile">Profile & history</button>
+        <button type="button" class="btn" data-act="menu">Change role</button>
       </div>`;
     showElement(this.el);
-    this.cardEl.scrollTop = 0;
+    this.cardEl.querySelector<HTMLElement>('.gameover-content')!.scrollTop = 0;
     (document.activeElement as HTMLElement | null)?.blur();
   }
 
   hide(): void {
     hideElement(this.el);
     (document.activeElement as HTMLElement | null)?.blur();
+  }
+
+  focusJournal(): void {
+    this.cardEl.querySelector<HTMLButtonElement>('[data-act="journal"]')?.focus({ preventScroll: true });
   }
 
   get visible(): boolean {

@@ -10,6 +10,7 @@ export interface KnowledgeEdge {
 export interface SkillCombination {
   id: string;
   name: string;
+  mnemonic: string;
   description: string;
   requiredFragments: string[];
   bonusPoints: number;
@@ -38,6 +39,7 @@ export const SKILL_COMBINATIONS: SkillCombination[] = [
   {
     id: 'async-systems',
     name: 'Async Systems',
+    mnemonic: 'Concurrent without blocking',
     description: 'AsyncIO, event loops and promises: concurrency without blocking on every wait.',
     requiredFragments: ['asyncio', 'event-loop', 'promises'],
     bonusPoints: 15,
@@ -45,6 +47,7 @@ export const SKILL_COMBINATIONS: SkillCombination[] = [
   {
     id: 'database-performance',
     name: 'Database Performance',
+    mnemonic: 'Measure, tune, repeat',
     description: 'Indexes, query plans and vacuuming: measure first, then tune the database.',
     requiredFragments: ['indexes', 'explain-plan', 'vacuum'],
     bonusPoints: 15,
@@ -52,6 +55,7 @@ export const SKILL_COMBINATIONS: SkillCombination[] = [
   {
     id: 'container-orchestration',
     name: 'Container Orchestration',
+    mnemonic: 'Ship the image fleet',
     description: 'Build images, deploy workloads and understand the Kubernetes control plane.',
     requiredFragments: ['dockerfile', 'deployments', 'control-plane'],
     bonusPoints: 15,
@@ -59,9 +63,50 @@ export const SKILL_COMBINATIONS: SkillCombination[] = [
   {
     id: 'grounded-ai',
     name: 'Grounded AI',
+    mnemonic: 'Retrieve before generating',
     description: 'Retrieval, embeddings and chunking make model context more useful.',
     requiredFragments: ['embeddings', 'vector-search', 'chunking'],
     bonusPoints: 15,
+  },
+  {
+    id: 'backend-goblin',
+    name: 'Backend Goblin',
+    mnemonic: 'Queries with consequences',
+    description: 'Python, an ORM and database snapshots. The pager is part of the outfit.',
+    requiredFragments: ['asyncio', 'orm', 'mvcc'],
+    bonusPoints: 18,
+  },
+  {
+    id: 'frontend-specialist',
+    name: 'Frontend Specialist',
+    mnemonic: 'Polished pixels, typed props',
+    description: 'Typed components, layout rules and one more pixel-perfect pass.',
+    requiredFragments: ['generics', 'hooks', 'flexbox'],
+    bonusPoints: 18,
+  },
+  {
+    id: 'platform-wizard',
+    name: 'Platform Wizard',
+    mnemonic: 'Infrastructure, now with YAML',
+    description: 'Build the image, roll out the cluster, then explain the Terraform plan.',
+    requiredFragments: ['dockerfile', 'deployments', 'state'],
+    bonusPoints: 18,
+  },
+  {
+    id: 'ai-evangelist',
+    name: 'AI Evangelist',
+    mnemonic: 'Model plus tools',
+    description: 'Tokens, retrieval and tool calls: the demo now has a demo.',
+    requiredFragments: ['tokens', 'embeddings', 'tools-resources'],
+    bonusPoints: 18,
+  },
+  {
+    id: 'future-manager',
+    name: 'Future Manager',
+    mnemonic: 'Delegation, status, roadmap',
+    description: 'Leadership, communication and ownership. Please update the roadmap.',
+    requiredFragments: ['delegation', 'active-listening', 'accountability'],
+    bonusPoints: 18,
   },
 ];
 

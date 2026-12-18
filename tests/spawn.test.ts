@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../src/config';
 import type { CareerProfile } from '../src/career/CareerProfile';
-import { CAREERS, defaultPreferredIds, getCareer } from '../src/career/careerData';
-import { COLLECTIBLE_BY_ID } from '../src/content/collectibles';
+import { CAREERS, getCareer } from '../src/career/careerData';
 import { mulberry32 } from '../src/content/rng';
 import { LEVELS } from '../src/levels';
 import { SpawnSystem } from '../src/systems/SpawnSystem';
 import { collectibleMaxPoints } from '../src/systems/ScoringSystem';
 
 function fullProfile(careerId: string): CareerProfile {
-  return { careerId, preferredIds: defaultPreferredIds(getCareer(careerId)) };
+  return { careerId };
 }
 
 function generate(levelIndex: number, profile: CareerProfile, seed: number) {
@@ -24,6 +23,9 @@ describe('SpawnSystem', () => {
     expect(a.collectibles.map((c) => [c.def.id, c.x])).toEqual(b.collectibles.map((c) => [c.def.id, c.x]));
     expect(a.obstacles.map((o) => [o.def.id, o.x])).toEqual(b.obstacles.map((o) => [o.def.id, o.x]));
     expect(a.maxScore).toBe(b.maxScore);
+    expect(a.challenges.map((challenge) => [challenge.def.id, challenge.x])).toEqual(
+      b.challenges.map((challenge) => [challenge.def.id, challenge.x]),
+    );
   });
 
   it('produces different layouts for different seeds', () => {
@@ -34,16 +36,20 @@ describe('SpawnSystem', () => {
     expect(sig(a)).not.toBe(sig(b));
   });
 
-  it('guarantees vacancy-required skills in the opening level', () => {
+  it('biases toward role context without guaranteeing any item', () => {
     const profile = fullProfile('backend');
-    const required = ['python', 'postgresql', 'redis'];
+    const contextual = new Set(getCareer('backend').contextCollectibles);
+    let contextualCount = 0;
+    let totalCount = 0;
     for (let seed = 1; seed <= 30; seed++) {
-      const result = new SpawnSystem(mulberry32(seed)).generate(LEVELS[0], profile, {
-        guaranteedCollectibleIds: required,
-      });
-      const spawned = new Set(result.collectibles.map((collectible) => collectible.def.id));
-      for (const id of required) expect(spawned.has(id), `${id}, seed ${seed}`).toBe(true);
+      const result = new SpawnSystem(mulberry32(seed)).generate(LEVELS[0], profile);
+      for (const collectible of result.collectibles) {
+        totalCount++;
+        if (contextual.has(collectible.def.id)) contextualCount++;
+      }
     }
+    expect(contextualCount / totalCount).toBeGreaterThan(0.5);
+    expect(contextualCount / totalCount).toBeLessThan(0.9);
   });
 
   it('places power-ups in safe, in-bounds locations', () => {
@@ -58,8 +64,62 @@ describe('SpawnSystem', () => {
             CONFIG.spawn.milestoneClearance + CONFIG.spawn.zoneNudge,
           );
         }
+        for (const challenge of result.challenges) {
+          expect(challenge.x).toBeGreaterThanOrEqual(CONFIG.spawn.firstX);
+          expect(challenge.x + challenge.size).toBeLessThanOrEqual(
+            level.length - CONFIG.spawn.endMargin + 1,
+          );
+        }
       }
     }
+  });
+
+  it('scales optional challenge pickups by difficulty and avoids completed questions', () => {
+    const profile = fullProfile('ai');
+    for (const [index, level] of LEVELS.entries()) {
+      const casual = new SpawnSystem(mulberry32(44 + index)).generate(level, profile, {
+        difficultyId: 'casual',
+      });
+      const apocalypse = new SpawnSystem(mulberry32(44 + index)).generate(level, profile, {
+        difficultyId: 'ai-apocalypse',
+      });
+      expect(casual.challenges, `${level.id} casual`).toHaveLength(1);
+      expect(apocalypse.challenges, `${level.id} apocalypse`).toHaveLength(2);
+    }
+
+    const level = LEVELS[2];
+    const apocalypse = new SpawnSystem(mulberry32(44)).generate(level, profile, {
+      difficultyId: 'ai-apocalypse',
+    });
+    expect(new Set(apocalypse.challenges.map((challenge) => challenge.def.id)).size).toBe(2);
+
+    const completed = apocalypse.challenges.map((challenge) => challenge.def.id);
+    const next = new SpawnSystem(mulberry32(45)).generate(level, profile, {
+      difficultyId: 'realistic',
+      completedChallengeIds: completed,
+    });
+    for (const challenge of next.challenges) expect(completed).not.toContain(challenge.def.id);
+  });
+
+  it('makes AI hazards and absurd requirements more common in their themed modes', () => {
+    const level = LEVELS[2];
+    const profile = fullProfile('platform');
+    let aiHazards = 0;
+    let capitalismRequirements = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const apocalypse = new SpawnSystem(mulberry32(seed)).generate(level, profile, {
+        difficultyId: 'ai-apocalypse',
+      });
+      const capitalism = new SpawnSystem(mulberry32(seed)).generate(level, profile, {
+        difficultyId: 'capitalism',
+      });
+      aiHazards += apocalypse.obstacles.filter((obstacle) => obstacle.def.id === 'ai-replacement').length;
+      capitalismRequirements += capitalism.obstacles.filter(
+        (obstacle) => obstacle.def.id === 'unrealistic-requirements',
+      ).length;
+    }
+    expect(aiHazards).toBeGreaterThan(0);
+    expect(capitalismRequirements).toBeGreaterThan(0);
   });
 
   it('places every entity inside the level bounds', () => {
@@ -134,11 +194,11 @@ describe('SpawnSystem', () => {
     for (const [levelIndex, level] of LEVELS.entries()) {
       for (const career of CAREERS) {
         const result = generate(levelIndex, fullProfile(career.id), 21);
-        const required = new Set(career.required);
         let expected = result.milestones.length * CONFIG.scoring.milestone;
         for (const c of result.collectibles) {
-          expected += collectibleMaxPoints(c.def, required.has(c.def.id));
+          expected += collectibleMaxPoints(c.def);
         }
+        expected += result.challenges.length * CONFIG.scoring.challengeBonus;
         expect(result.maxScore).toBe(expected);
         expect(result.maxScore).toBeGreaterThan(0);
       }
@@ -154,44 +214,35 @@ describe('SpawnSystem', () => {
     expect(total).toBeLessThan(1200);
   });
 
-  it('biases collectibles toward preferred items', () => {
+  it('biases collectibles toward the selected role context', () => {
     const career = getCareer('backend');
-    const profile: CareerProfile = { careerId: 'backend', preferredIds: [...career.required] };
-    const preferred = new Set(career.required);
-    let preferredCount = 0;
+    const profile: CareerProfile = { careerId: 'backend' };
+    const contextual = new Set(career.contextCollectibles);
+    let contextualCount = 0;
     let totalCount = 0;
     for (let seed = 1; seed <= 12; seed++) {
       const result = generate(0, profile, seed);
       for (const c of result.collectibles) {
         totalCount++;
-        if (preferred.has(c.def.id)) preferredCount++;
+        if (contextual.has(c.def.id)) contextualCount++;
       }
     }
     expect(totalCount).toBeGreaterThan(30);
-    expect(preferredCount / totalCount).toBeGreaterThan(0.5);
-    expect(preferredCount / totalCount).toBeLessThan(0.9);
+    expect(contextualCount / totalCount).toBeGreaterThan(0.5);
+    expect(contextualCount / totalCount).toBeLessThan(0.9);
   });
 
-  it('can spawn non-preferred collectibles occasionally', () => {
+  it('can spawn items outside the selected role context', () => {
     const career = getCareer('frontend');
-    const profile: CareerProfile = { careerId: 'frontend', preferredIds: [...career.required] };
-    const preferred = new Set(career.required);
-    let sawNonPreferred = false;
-    for (let seed = 1; seed <= 15 && !sawNonPreferred; seed++) {
+    const profile: CareerProfile = { careerId: 'frontend' };
+    const contextual = new Set(career.contextCollectibles);
+    let sawWildcard = false;
+    for (let seed = 1; seed <= 15 && !sawWildcard; seed++) {
       for (const c of generate(2, profile, seed).collectibles) {
-        if (!preferred.has(c.def.id)) sawNonPreferred = true;
+        if (!contextual.has(c.def.id)) sawWildcard = true;
       }
     }
-    expect(sawNonPreferred).toBe(true);
+    expect(sawWildcard).toBe(true);
   });
 
-  it('unicorn runs spawn from the full catalog', () => {
-    const profile = fullProfile('unicorn');
-    const seen = new Set<string>();
-    for (let seed = 1; seed <= 10; seed++) {
-      for (const c of generate(2, profile, seed).collectibles) seen.add(c.def.id);
-    }
-    expect(seen.size).toBeGreaterThan(8);
-    for (const id of seen) expect(COLLECTIBLE_BY_ID[id]).toBeDefined();
-  });
 });

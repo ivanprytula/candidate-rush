@@ -5,7 +5,16 @@
  * prevents a single Space keydown from both dismissing a dialog and making
  * the player jump.
  */
-export type Action = 'jump' | 'duck' | 'left' | 'right' | 'confirm';
+export type Action =
+  | 'jump'
+  | 'duck'
+  | 'left'
+  | 'right'
+  | 'confirm'
+  | 'answer1'
+  | 'answer2'
+  | 'answer3'
+  | 'answer4';
 
 const KEY_ACTIONS: Record<string, Action[]> = {
   Space: ['jump', 'confirm'],
@@ -18,6 +27,14 @@ const KEY_ACTIONS: Record<string, Action[]> = {
   ArrowRight: ['right'],
   KeyD: ['right'],
   Enter: ['confirm'],
+  Digit1: ['answer1'],
+  Numpad1: ['answer1'],
+  Digit2: ['answer2'],
+  Numpad2: ['answer2'],
+  Digit3: ['answer3'],
+  Numpad3: ['answer3'],
+  Digit4: ['answer4'],
+  Numpad4: ['answer4'],
 };
 
 const ACTION_CODES: Record<Action, string[]> = {
@@ -26,6 +43,10 @@ const ACTION_CODES: Record<Action, string[]> = {
   left: ['ArrowLeft', 'KeyA'],
   right: ['ArrowRight', 'KeyD'],
   confirm: ['Space', 'Enter'],
+  answer1: ['Digit1', 'Numpad1'],
+  answer2: ['Digit2', 'Numpad2'],
+  answer3: ['Digit3', 'Numpad3'],
+  answer4: ['Digit4', 'Numpad4'],
 };
 
 /**
@@ -59,6 +80,14 @@ export function resolveKeyCode(e: Pick<KeyboardEvent, 'code' | 'key'>): string {
       return 'ArrowRight';
     case 'Tab':
       return 'Tab';
+    case '1':
+      return 'Digit1';
+    case '2':
+      return 'Digit2';
+    case '3':
+      return 'Digit3';
+    case '4':
+      return 'Digit4';
     default:
       return e.code || e.key || '';
   }
@@ -191,9 +220,17 @@ export class Input {
       }
       return;
     }
+    const actions = KEY_ACTIONS[code];
+    if (actions?.some((action) => action.startsWith('answer'))) {
+      e.preventDefault();
+      if (!e.repeat) {
+        this.down.add(code);
+        this.justPressed.add(code);
+      }
+      return;
+    }
     // Let focused buttons / inputs handle their own keyboard activation.
     if (this.isUiControl(e.target)) return;
-    const actions = KEY_ACTIONS[code];
     if (actions) e.preventDefault();
     if (e.repeat) return;
     this.down.add(code);

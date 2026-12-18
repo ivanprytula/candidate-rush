@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEGACY_SAVE_KEY, SAVE_KEY, Store } from '../src/storage';
+import { LEGACY_SAVE_KEY, SAVE_KEY, V2_SAVE_KEY, V3_SAVE_KEY, Store } from '../src/storage';
 
 class MemoryStorage {
   readonly map = new Map<string, string>();
@@ -17,16 +17,17 @@ describe('Store', () => {
   it('starts with sensible defaults', () => {
     const store = new Store(new MemoryStorage());
     expect(store.lastCareerId).toBeNull();
-    expect(store.preferredByCareer).toEqual({});
     expect(store.highScores).toEqual({});
     expect(store.getHighScore('backend')).toBe(0);
+    expect(store.totalInterviewsCompleted).toBe(0);
+    expect(store.totalJobOffers).toBe(0);
   });
 
-  it('persists preferences and high scores across instances', () => {
+  it('persists role context, difficulty and high scores across instances', () => {
     const storage = new MemoryStorage();
     const store = new Store(storage);
     store.setLastCareer('ai');
-    store.setPreferences('ai', ['python', 'pytorch']);
+    store.setLastDifficulty('casual');
     const result = store.submitScore('ai', 123);
     expect(result).toEqual({ best: 123, isNewHigh: true });
 
@@ -34,11 +35,11 @@ describe('Store', () => {
 
     const reloaded = new Store(storage);
     expect(reloaded.lastCareerId).toBe('ai');
-    expect(reloaded.preferredByCareer.ai).toEqual(['python', 'pytorch']);
+    expect(reloaded.lastDifficultyId).toBe('casual');
     expect(reloaded.getHighScore('ai')).toBe(123);
   });
 
-  it('migrates v1 preferences and scores into the v2 save without losing data', () => {
+  it('migrates v1 scores and role into the v4 save without restoring removed build preferences', () => {
     const storage = new MemoryStorage();
     storage.setItem(
       LEGACY_SAVE_KEY,
@@ -52,13 +53,59 @@ describe('Store', () => {
 
     const migrated = new Store(storage);
     expect(migrated.lastCareerId).toBe('backend');
-    expect(migrated.preferredByCareer.backend).toEqual(['python', 'postgresql']);
     expect(migrated.getHighScore('backend')).toBe(240);
     expect(storage.map.has(SAVE_KEY)).toBe(true);
 
     const reloaded = new Store(storage);
     expect(reloaded.lastCareerId).toBe('backend');
     expect(reloaded.getHighScore('backend')).toBe(240);
+  });
+
+  it('migrates v2 discoveries into v4 while defaulting new replay statistics', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(
+      V2_SAVE_KEY,
+      JSON.stringify({
+        version: 2,
+        lastCareerId: 'frontend',
+        preferredByCareer: { frontend: ['react'] },
+        highScores: { frontend: 310 },
+        discoveredTechnologies: ['react'],
+        discoveredFragments: ['hooks'],
+        unlockedCombinations: ['async-systems'],
+      }),
+    );
+    const migrated = new Store(storage);
+    expect(migrated.lastCareerId).toBe('frontend');
+    expect(migrated.lastDifficultyId).toBe('realistic');
+    expect(migrated.discoveredTechnologies).toEqual(['react']);
+    expect(migrated.unlockedCombinations).toEqual(['async-systems']);
+    expect(migrated.totalInterviewsCompleted).toBe(0);
+    expect(storage.map.has(SAVE_KEY)).toBe(true);
+  });
+
+  it('migrates v3 lifetime data into v4', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(
+      V3_SAVE_KEY,
+      JSON.stringify({
+        version: 3,
+        lastCareerId: 'frontend',
+        lastDifficultyId: 'casual',
+        highScores: { frontend: 310 },
+        discoveredTechnologies: ['react'],
+        discoveredFragments: ['hooks'],
+        rejectionCount: 2,
+      }),
+    );
+    const migrated = new Store(storage);
+    expect(migrated.lastCareerId).toBe('frontend');
+    expect(migrated.lastDifficultyId).toBe('casual');
+    expect(migrated.rejectionCount).toBe(2);
+    expect(migrated.totalInterviewsCompleted).toBe(0);
+    expect(migrated.totalTechnologiesCollected).toBe(1);
+    expect(migrated.totalFragmentsCollected).toBe(1);
+    expect(storage.map.has(SAVE_KEY)).toBe(true);
   });
 
   it('persists unique technology, fragment and combination discoveries', () => {
@@ -68,11 +115,53 @@ describe('Store', () => {
     store.recordDiscovery('technology', 'python');
     store.recordDiscovery('fragment', 'asyncio');
     store.recordDiscovery('combination', 'async-systems');
+    store.recordChallengeCompletion('why-us');
+    store.unlockAchievement('overqualified');
+    store.setLastDifficulty('ai-apocalypse');
 
     const reloaded = new Store(storage);
     expect(reloaded.discoveredTechnologies).toEqual(['python']);
     expect(reloaded.discoveredFragments).toEqual(['asyncio']);
     expect(reloaded.unlockedCombinations).toEqual(['async-systems']);
+    expect(reloaded.completedChallenges).toEqual(['why-us']);
+    expect(reloaded.unlockedAchievements).toEqual(['overqualified']);
+    expect(reloaded.lastDifficultyId).toBe('ai-apocalypse');
+  });
+
+  it('keeps recent run history and rejection counts across reloads', () => {
+    const storage = new MemoryStorage();
+    const store = new Store(storage);
+    for (let i = 0; i < 24; i++) {
+      store.recordRun({
+        id: `run-${i}`,
+        playedAt: '2026-01-01T00:00:00.000Z',
+        careerId: 'backend',
+        careerName: 'Backend Engineer',
+        difficultyId: 'realistic',
+        score: i,
+        offered: i === 0,
+        rejectionReason: i === 0 ? null : 'Position cancelled.',
+        endingId: i === 0 ? 'job-offer' : 'position-cancelled',
+        technologyCount: 2,
+        fragmentCount: 3,
+        combinationCount: 1,
+        collectedTechnologyIds: ['python', 'postgresql'],
+        skillMatch: 50,
+        knowledge: 25,
+        careerProgression: 60,
+      });
+    }
+    const reloaded = new Store(storage);
+    expect(reloaded.runHistory).toHaveLength(20);
+    expect(reloaded.runHistory[0].id).toBe('run-23');
+    expect(reloaded.rejectionCount).toBe(23);
+    expect(reloaded.totalInterviewsCompleted).toBe(24);
+    expect(reloaded.totalTechnologiesCollected).toBe(48);
+    expect(reloaded.totalFragmentsCollected).toBe(72);
+    expect(reloaded.totalJobOffers).toBe(1);
+    expect(reloaded.consecutiveRejections).toBe(23);
+    expect(reloaded.mostFrequentlyCollectedTechnology).toBe('python');
+    expect(reloaded.mostAbsurdRejectionReason).toBe('Position cancelled.');
   });
 
   it('only records a new high score when it improves', () => {
@@ -84,14 +173,6 @@ describe('Store', () => {
     expect(store.getHighScore('backend')).toBe(150);
     // Other careers are unaffected.
     expect(store.getHighScore('frontend')).toBe(0);
-  });
-
-  it('keeps per-career preferences separate', () => {
-    const store = new Store(new MemoryStorage());
-    store.setPreferences('backend', ['python', 'sql']);
-    store.setPreferences('frontend', ['css']);
-    expect(store.preferredByCareer.backend).toEqual(['python', 'sql']);
-    expect(store.preferredByCareer.frontend).toEqual(['css']);
   });
 
   it('falls back to defaults on corrupted data', () => {
@@ -114,7 +195,6 @@ describe('Store', () => {
     );
     const store = new Store(storage);
     expect(store.lastCareerId).toBeNull();
-    expect(store.preferredByCareer).toEqual({});
     expect(store.highScores).toEqual({ frontend: 77, ai: 0, platform: 13 });
   });
 
