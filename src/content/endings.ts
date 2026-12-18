@@ -95,4 +95,16 @@ export const FINAL_ENDINGS: FinalEndingDef[] = [
     kind: 'rejection',
     reasons: ['Your humanity was verified in under a second. The shortlist was not updated.'],
   },
+  {
+    id: 'agentic-edge-case',
+    label: 'AGENTIC EDGE CASE HIRED',
+    kind: 'offer',
+    reasons: ['The system could not classify you, so it classified you as a promising pilot.'],
+  },
+  {
+    id: 'kill-switched',
+    label: 'KILL SWITCHED',
+    kind: 'rejection',
+    reasons: ['A human reviewer stopped the process for a five-second check. It is still running.'],
+  },
 ];

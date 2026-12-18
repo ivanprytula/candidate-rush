@@ -672,8 +672,57 @@ kbd,
   text-underline-offset: 3px;
 }
 
+/* Milestones land like a sticker slapped onto the HUD: crooked paper, a strip
+   of tape and a short wobble before it settles. */
 .toast-milestone {
-  border-color: #d2b563;
+  position: relative;
+  padding-bottom: 15px;
+  border: 2px solid #8a6f3c;
+  background: var(--paper-light);
+  color: var(--ink);
+  box-shadow: 3px 4px 0 rgba(23, 33, 29, 0.45), 0 10px 20px rgba(0, 0, 0, 0.32);
+  transform-origin: 12% 0;
+  animation: milestone-sticker 1600ms cubic-bezier(0.18, 0.78, 0.22, 1) both;
+}
+
+.toast-milestone::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 52px;
+  height: 13px;
+  transform: translateX(-50%) rotate(3deg);
+  background: rgba(226, 183, 101, 0.78);
+  border-left: 1px dashed rgba(23, 33, 29, 0.3);
+  border-right: 1px dashed rgba(23, 33, 29, 0.3);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+
+.toast-milestone .toast-title {
+  color: #7a3f2c;
+}
+
+.toast-milestone .toast-text {
+  color: #3b4338;
+}
+
+.toast-milestone .toast-points {
+  color: var(--rust-dark);
+}
+
+.toast-badge {
+  position: absolute;
+  right: 7px;
+  bottom: 3px;
+  color: #a64439;
+  font: 700 7px var(--mono);
+  letter-spacing: 0.14em;
+}
+
+.toast-milestone.toast-out {
+  animation: milestone-out 240ms ease forwards;
 }
 
 .toast-fragment {
@@ -708,6 +757,44 @@ kbd,
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes milestone-sticker {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px) rotate(-9deg) scale(1.12);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(3px) rotate(2.5deg) scale(0.95);
+  }
+  34% {
+    transform: translateY(-5px) rotate(-3.5deg) scale(1.04);
+  }
+  50% {
+    transform: translateY(2px) rotate(1.6deg) scale(0.985);
+  }
+  66% {
+    transform: translateY(-2px) rotate(-2.2deg) scale(1.01);
+  }
+  82% {
+    transform: translateY(1px) rotate(0.8deg) scale(0.995);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotate(-1.4deg) scale(1);
+  }
+}
+
+@keyframes milestone-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) rotate(-1.4deg) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(14px) rotate(-4deg) scale(0.94);
   }
 }
 

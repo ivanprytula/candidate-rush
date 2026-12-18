@@ -2,7 +2,7 @@ import type { CareerDef } from './CareerProfile';
 
 /**
  * One runner for the whole arcade: a software developer who collects hard and
- * soft skills across three (soon four) eras of recruitment. Roles no longer
+ * soft skills across the three standard eras and the optional 2030 era. Roles no longer
  * gate anything — the code keeps the CareerDef shape so flavour and spawn
  * context stay in content data rather than engine code.
  */

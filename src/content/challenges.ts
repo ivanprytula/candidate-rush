@@ -435,4 +435,124 @@ export const RECRUITMENT_CHALLENGES: RecruitmentChallengeDef[] = [
       },
     ],
   },
+  {
+    id: 'architecture-review-board',
+    prompt: 'The Architecture Review Board asks you to justify one small endpoint.',
+    options: [
+      {
+        label: '“It returns a customer name.”',
+        response: 'The board requests a ten-page migration plan and a second opinion.',
+        points: 0,
+        absurdity: 2,
+      },
+      {
+        label: '“It follows our hexagonal architecture.”',
+        response: 'The board approves, then asks why the question was not asked a quarter earlier.',
+        points: 5,
+        absurdity: 1,
+      },
+      {
+        label: '“We can discuss it at the next review.”',
+        response: 'The next review is scheduled for a date that does not exist yet.',
+        points: 2,
+        absurdity: 2,
+      },
+      {
+        label: '“CQRS.”',
+        response: 'The board applauds a word nobody in the room can define.',
+        points: 3,
+        absurdity: 2,
+      },
+    ],
+  },
+  {
+    id: 'schrodinger-deploy',
+    prompt: 'Your Friday deployment is reported as both successful and pending.',
+    options: [
+      {
+        label: '“I will check the dashboard.”',
+        response: 'The dashboard is also in two states. Both are green.',
+        points: 1,
+        absurdity: 1,
+      },
+      {
+        label: '“I will roll it back and sleep.”',
+        response: 'The board commends a decision that cannot be observed either way.',
+        points: 5,
+        absurdity: 0,
+      },
+      {
+        label: '“It works locally.”',
+        response: 'Local is the one environment the release never reached.',
+        points: 2,
+        absurdity: 2,
+      },
+      {
+        label: '“Ship canary to five percent of the weekend.”',
+        response: 'The weekend accepts the canary and files a complaint in the morning.',
+        points: 3,
+        absurdity: 2,
+      },
+    ],
+  },
+  {
+    id: 'resume-driven-microservices',
+    prompt: 'The team wants to split a single endpoint into nine services before launch.',
+    options: [
+      {
+        label: '“That will make the demo more impressive.”',
+        response: 'The demo is scheduled after the launch, which is now cancelled.',
+        points: 0,
+        absurdity: 2,
+      },
+      {
+        label: '“What problem does each service solve?”',
+        response: 'A diagram is produced. The problem remains unmentioned.',
+        points: 5,
+        absurdity: 0,
+      },
+      {
+        label: '“Only if we get a platform team.”',
+        response: 'The platform team is approved. Its members have not been hired.',
+        points: 3,
+        absurdity: 2,
+      },
+      {
+        label: '“I enjoy distributed failures.”',
+        response: 'The board notes your enthusiasm and adds two more services.',
+        points: 2,
+        absurdity: 2,
+      },
+    ],
+  },
+  {
+    id: 'kill-switch',
+    prompt: 'An agent is confidently doing the wrong thing in production.',
+    options: [
+      {
+        label: '“Let it finish and review later.”',
+        response: 'Later arrives immediately and is already behind schedule.',
+        points: 0,
+        absurdity: 2,
+      },
+      {
+        label: '“Pull the kill switch and write the incident note.”',
+        response: 'The note is clear, short and the only artifact anyone reads all quarter.',
+        points: 5,
+        absurdity: 0,
+      },
+      {
+        label: '“Ask a model to evaluate the model.”',
+        response: 'Both models agree with each other. Neither agrees with the customer.',
+        points: 2,
+        absurdity: 2,
+      },
+      {
+        label: '“Escalate to the escalation agent.”',
+        response: 'The escalation agent forwards the ticket to itself.',
+        points: 1,
+        absurdity: 2,
+      },
+    ],
+  },
 ];

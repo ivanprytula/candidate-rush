@@ -28,5 +28,16 @@ export const level2026: LevelConfig = {
     'portfolio-stack',
     'recruiter-screen',
   ],
+  featuredCollectibles: [
+    'ai-gateway',
+    'model-gateway',
+    'synthetic-data',
+    'policy-as-code',
+    'canary',
+    'ai-sdlc',
+    'forward-deployed',
+    'evals',
+  ],
+  featuredBias: 0.65,
   milestones: MILESTONES_2026,
 };

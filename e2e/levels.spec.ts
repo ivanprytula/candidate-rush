@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { BASE_LEVELS, LEVELS } from '../src/levels';
 import { ERAS, reachLevel, startRun } from './helpers';
 
 // One test per game era, tagged with its level id so a single era can be run
@@ -12,8 +13,9 @@ for (const era of ERAS) {
       await reachLevel(page, era.index);
 
       await expect(page.locator('.hud-era')).toHaveText(era.eraLabel);
+      const levelCount = era.id === '2030' ? LEVELS.length : BASE_LEVELS.length;
       await expect(page.locator('.hud-level')).toContainText(
-        `LEVEL ${era.index + 1} / ${ERAS.length}`,
+        `LEVEL ${era.index + 1} / ${levelCount}`,
       );
       await expect(page.locator('.hud')).toHaveAttribute('data-era', era.id);
 

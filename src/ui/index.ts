@@ -24,6 +24,8 @@ export interface UICallbacks {
   onJournal: () => void;
   onCloseJournal: () => void;
   onReplay: () => void;
+  onContinueRun: () => void;
+  onFinalizeRun: () => void;
   onChangeCareer: () => void;
   onShareReceipt: () => void;
   onShareProfile: () => void;
@@ -65,6 +67,8 @@ export function createUI(root: HTMLElement, callbacks: UICallbacks, input: Input
     challenge: new ChallengeOverlay(root),
     gameOver: new GameOver(root, {
       onReplay: callbacks.onReplay,
+      onContinue: callbacks.onContinueRun,
+      onFinalize: callbacks.onFinalizeRun,
       onChangeCareer: callbacks.onChangeCareer,
       onProfile: callbacks.onProfile,
       onJournal: callbacks.onJournal,

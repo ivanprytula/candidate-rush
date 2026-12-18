@@ -26,5 +26,13 @@ export const level2010: LevelConfig = {
     'calendar-wall',
     'recruiter-screen',
   ],
+  featuredCollectibles: [
+    'hexagonal',
+    'cqrs',
+    'gitops',
+    'secret-management',
+    'tenant-isolation',
+  ],
+  featuredBias: 0.6,
   milestones: MILESTONES_2010,
 };

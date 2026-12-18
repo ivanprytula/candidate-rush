@@ -4,6 +4,8 @@ import type { RunRecord, Store } from '../storage';
 export interface AchievementRunContext extends RunRecord {
   categoryCount: number;
   completedFinalEra: boolean;
+  /** True only when the optional 2030 gauntlet was played to its end. */
+  completed2030?: boolean;
   technicalScore: number;
 }
 
@@ -33,6 +35,9 @@ export class AchievementSystem {
           break;
         case 'perfect-candidate':
           unlocked = !context.offered && context.technicalScore >= 100;
+          break;
+        case 'completed-2030':
+          unlocked = Boolean(context.completed2030);
           break;
       }
       if (unlocked && store.unlockAchievement(achievement.id)) {

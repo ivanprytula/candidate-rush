@@ -37,19 +37,29 @@ export interface SpawnResult {
 }
 
 interface Pools {
+  featured: CollectibleDef[];
   roleContext: CollectibleDef[];
   rest: CollectibleDef[];
 }
+
+const DEFAULT_SLOT_PATTERN: readonly ('collectible' | 'obstacle')[] = [
+  'collectible',
+  'obstacle',
+];
 
 export interface SpawnOptions {
   difficultyId?: DifficultyId;
   completedChallengeIds?: readonly string[];
 }
 
-function buildPools(career: CareerDef): Pools {
+function buildPools(career: CareerDef, level: LevelConfig): Pools {
   const contextualIds = new Set(career.contextCollectibles.filter((id) => COLLECTIBLE_BY_ID[id]));
+  const featuredIds = new Set(
+    level.featuredCollectibles.filter((id) => Boolean(COLLECTIBLE_BY_ID[id])),
+  );
 
   return {
+    featured: COLLECTIBLES.filter((collectible) => featuredIds.has(collectible.id)),
     roleContext: COLLECTIBLES.filter((collectible) => contextualIds.has(collectible.id)),
     rest: COLLECTIBLES.filter((collectible) => !contextualIds.has(collectible.id)),
   };
@@ -74,7 +84,7 @@ export class SpawnSystem {
 
   generate(level: LevelConfig, profile: CareerProfile, options: SpawnOptions = {}): SpawnResult {
     const career = getCareer(profile.careerId);
-    const pools = buildPools(career);
+    const pools = buildPools(career, level);
     const sp = CONFIG.spawn;
     const gy = CONFIG.groundY;
     const difficulty = getDifficulty(options.difficultyId);
@@ -89,6 +99,7 @@ export class SpawnSystem {
     let eventsUsed = 0;
     let nextUid = 1;
     let lastKind: 'obstacle' | 'collectible' | null = null;
+    let slotIndex = 0;
     let cursor = sp.firstX;
     const endX = level.length - sp.endMargin;
 
@@ -113,14 +124,11 @@ export class SpawnSystem {
       skipMilestoneZones();
       if (cursor > endX) break;
 
-      let kind: 'obstacle' | 'collectible';
-      if (lastKind === null) {
-        kind = 'collectible';
-      } else if (this.rng() < sp.repeatKindChance) {
-        kind = lastKind;
-      } else {
-        kind = lastKind === 'obstacle' ? 'collectible' : 'obstacle';
-      }
+      const pattern = level.slotPattern ?? DEFAULT_SLOT_PATTERN;
+      const plannedKind = pattern[slotIndex % pattern.length];
+      slotIndex += 1;
+      const kind: 'collectible' | 'obstacle' =
+        lastKind !== null && this.rng() < sp.repeatKindChance ? lastKind : plannedKind;
 
       if (kind === 'obstacle') {
         const def = this.pickObstacle(level, eventsUsed, difficulty);
@@ -129,9 +137,10 @@ export class SpawnSystem {
         cursor +=
           level.speed *
           (sp.obstacleGapMinSeconds + this.rng() * sp.obstacleGapJitterSeconds) *
-          difficulty.obstacleGapMultiplier;
+          difficulty.obstacleGapMultiplier *
+          (level.obstacleGapMultiplier ?? 1);
       } else {
-        const def = this.pickCollectible(pools);
+        const def = this.pickCollectible(pools, level);
         const highLane = this.rng() < sp.highCollectibleChance;
         const lift = highLane
           ? sp.highCollectibleMinLift + this.rng() * sp.highCollectibleLiftRange
@@ -161,7 +170,7 @@ export class SpawnSystem {
     const safeCandidates: number[] = [];
     for (let x = sp.firstX + 200; x <= endX - sp.powerUpSize / 2; x += 40) {
       if (zones.some(([a, b]) => x > a - sp.zoneNudge && x < b + sp.zoneNudge)) continue;
-      if (occupied.some((otherX) => Math.abs(otherX - x) < 180)) continue;
+      if (occupied.some((otherX) => Math.abs(otherX - x) < 150)) continue;
       safeCandidates.push(x);
     }
     const availableDistance = endX - sp.firstX;
@@ -182,7 +191,7 @@ export class SpawnSystem {
       const type = POWER_UP_TYPES[Math.floor(this.rng() * POWER_UP_TYPES.length)];
       powerUps.push(new PowerUp(type, Math.round(candidateX), gy - 108, sp.powerUpSize));
       for (let index = safeCandidates.length - 1; index >= 0; index--) {
-        if (Math.abs(safeCandidates[index] - candidateX) < 360) safeCandidates.splice(index, 1);
+        if (Math.abs(safeCandidates[index] - candidateX) < 280) safeCandidates.splice(index, 1);
       }
     }
 
@@ -207,7 +216,7 @@ export class SpawnSystem {
       challenges.push(new ChallengePickup(def, Math.round(candidateX), gy - 108, sp.challengeSize));
       maxScore += CONFIG.scoring.challengeBonus;
       for (let index = safeCandidates.length - 1; index >= 0; index--) {
-        if (Math.abs(safeCandidates[index] - candidateX) < 360) safeCandidates.splice(index, 1);
+        if (Math.abs(safeCandidates[index] - candidateX) < 280) safeCandidates.splice(index, 1);
       }
     }
 
@@ -254,14 +263,19 @@ export class SpawnSystem {
     return def;
   }
 
-  private pickCollectible(pools: Pools): CollectibleDef {
+  private pickCollectible(pools: Pools, level: LevelConfig): CollectibleDef {
+    const preferFeatured =
+      pools.featured.length > 0 && this.rng() < (level.featuredBias ?? 0);
     const preferPool =
       pools.rest.length === 0 ||
       pools.roleContext.length === 0 ||
       this.rng() < CONFIG.spawn.roleContextBias;
 
-    let candidates =
-      preferPool && pools.roleContext.length > 0 ? pools.roleContext : pools.rest;
+    let candidates = preferFeatured
+      ? pools.featured
+      : preferPool && pools.roleContext.length > 0
+        ? pools.roleContext
+        : pools.rest;
 
     if (candidates.length > 1) {
       const withoutLast = candidates.filter((c) => c.id !== this.lastCollectibleId);

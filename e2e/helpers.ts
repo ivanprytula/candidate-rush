@@ -33,7 +33,7 @@ export async function startRun(page: Page): Promise<void> {
 }
 
 /** Finishes the level currently being played without waiting for the auto-run. */
-async function finishLevel(page: Page): Promise<void> {
+export async function finishLevel(page: Page): Promise<void> {
   await page.evaluate(() => {
     // Dev-only handle; private fields are plain properties in the dev build.
     const game = (window as any).__careerSurvival;
@@ -52,10 +52,15 @@ export async function reachLevel(page: Page, target: number): Promise<void> {
     await finishLevel(page);
 
     if (level < target) {
-      await page.waitForFunction(
-        () => (window as any).__careerSurvival.currentState === 'LEVEL_TRANSITION',
+      await page.waitForFunction(() => {
+        const state = (window as any).__careerSurvival.currentState;
+        return state === 'LEVEL_TRANSITION' || state === 'GAMEOVER';
+      });
+      const state = await page.evaluate(
+        () => (window as any).__careerSurvival.currentState as string,
       );
-      await page.locator('.tr-continue').click();
+      if (state === 'LEVEL_TRANSITION') await page.locator('.tr-continue').click();
+      else await page.locator('.gameover-overlay [data-act="continue"]').click();
       await page.waitForFunction(
         () => (window as any).__careerSurvival.currentState === 'PLAYING',
       );
@@ -64,15 +69,17 @@ export async function reachLevel(page: Page, target: number): Promise<void> {
 }
 
 /**
- * Completes the four eras by moving the runner to each finish line. This
- * exercises the real win condition, era transition and final results flow
+ * Completes the standard run, accepts the optional 2030 era, then finishes it.
+ * Exercises the provisional verdict, the continue flow and the final results
  * without waiting for minutes of auto-running.
  */
 export async function completeRun(page: Page): Promise<void> {
   await reachLevel(page, ERAS.length - 1);
+  await finishLevel(page);
 
   await page.waitForFunction(
     () => (window as any).__careerSurvival.currentState === 'GAMEOVER',
   );
   await expect(page.locator('.gameover-overlay')).toBeVisible();
+  await expect(page.locator('.gameover-overlay [data-act="continue"]')).toHaveCount(0);
 }

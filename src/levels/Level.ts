@@ -29,4 +29,15 @@ export interface LevelConfig {
   /** Obstacle ids eligible to spawn here. */
   obstaclePool: string[];
   milestones: MilestoneDef[];
+  /**
+   * Collectible ids this era features. A bias, not a gate: everything in the
+   * global catalog can still spawn, just less often.
+   */
+  featuredCollectibles: string[];
+  /** Chance of drawing from featuredCollectibles before the global pools (0–1). */
+  featuredBias?: number;
+  /** Multiplier on obstacle gap seconds for this era (default 1). */
+  obstacleGapMultiplier?: number;
+  /** Cyclic spawn-slot pattern; default ['collectible', 'obstacle']. */
+  slotPattern?: readonly ('collectible' | 'obstacle')[];
 }

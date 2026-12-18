@@ -4,7 +4,7 @@ import { getPalette } from '../render/Palette';
 import { COLLECTIBLE_BY_ID } from '../content/collectibles';
 import { dossierRank } from '../content/ranks';
 import { DIFFICULTIES, getDifficulty, type DifficultyId } from '../content/difficulties';
-import { techLogoUrl } from '../render/logos';
+import { collectibleIconUrl } from '../render/logos';
 import { blurActive, hideElement, isShown, showElement } from './dom';
 import './menu.css';
 
@@ -246,7 +246,7 @@ export class MainMenu {
       .slice(0, 8)
       .map((id) => {
         const name = COLLECTIBLE_BY_ID[id]?.name ?? id;
-        const logo = techLogoUrl(id);
+        const logo = collectibleIconUrl(id);
         return `<li>${logo ? `<img src="${logo}" alt="" loading="lazy">` : '<i class="chip-dot" aria-hidden="true"></i>'}${name}</li>`;
       })
       .join('');

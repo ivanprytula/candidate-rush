@@ -1,7 +1,7 @@
-import { techLogoUrl } from './logos';
+import { collectibleIconUrl } from './logos';
 
 /**
- * Loads official brand marks once and draws them on the canvas.
+ * Loads brand marks and concept glyphs once and draws them on the canvas.
  * Missing or not-yet-loaded marks simply return false so callers can fall
  * back to their monogram.
  */
@@ -11,7 +11,7 @@ export class LogoRegistry {
   preload(ids: readonly string[]): void {
     if (typeof Image === 'undefined') return;
     for (const id of ids) {
-      const url = techLogoUrl(id);
+      const url = collectibleIconUrl(id);
       if (!url || this.images.has(id)) continue;
       const image = new Image();
       image.decoding = 'async';

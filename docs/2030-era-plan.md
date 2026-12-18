@@ -229,3 +229,35 @@ Recommended: keep one achievement but make it era-agnostic.
 4. Challenges + endings (makes it * sting*).
 5. e2e bulb count, scripts, HTML meta, and the four docs/design files.
 6. Run `npm run typecheck`, `npm test`, `npm run test:e2e:levels`, and a manual full run to confirm four eras and one final verdict.
+
+## 8. Phase 2 — optional gauntlet, era-weighted content and concept marks
+
+This spec shipped 2030 as a mandatory fourth era. A later change made it an
+**opt-in epilogue** and broadened its content:
+
+- `BASE_LEVELS` (1998/2010/2026) is the standard run; `LEVELS` still contains all
+  four so attract mode, palettes, e2e tags and palette tests keep working. The
+  end of 2026 now shows a provisional offer with **Take this result** and
+  **Continue to 2030**. Outcome/streak and achievements are recorded once, at
+  whichever verdict is final. Continuing lazily generates the 2030 spawn plan,
+  appends it to `activeLevels`, and carries score and discoveries forward.
+- `LevelConfig` gained `featuredCollectibles`/`featuredBias` (a bias, not a
+  gate), `slotPattern` and `obstacleGapMultiplier`. `SpawnSystem` prefers an
+  era's featured catalog before the old role-context/global split. 2030 now
+  runs at 350 px/s over 29,000 px with a `['collectible','obstacle','obstacle']`
+  pattern and a 0.8 gap multiplier — roughly 33 obstacles versus 7 in 2026,
+  with gaps still above jump airtime plus reaction time.
+- New content: 25 collectibles and ~80 knowledge fragments, era-featured so
+  1998/2010 collect foundational system-design terms, 2026 collects AI
+  engineering terms, and 2030 collects A2A, GraphRAG, agent orchestration,
+  inference, prompt security, kill switches and trust layers. Vendor names were
+  generalized into concepts; satirical terms became milestones, challenges,
+  obstacles and endings instead of collectibles.
+- Marks: abstract collectibles get purpose-made SVG glyphs from
+  `src/render/conceptIcons.ts`, exposed as data URLs by `collectibleIconUrl()`
+  and loaded by `LogoRegistry` alongside the existing Devicon brand marks.
+  `Renderer.collectibleMark()` has explicit monogram fallbacks for every new
+  ID. HTML chips and journal rows use the same unified lookup.
+- Tests cover featured-ID validity, era bias, 2030 obstacle density, clearable
+  gaps under the new multiplier, icon registries, and the new `@optional` e2e
+  flow (`e2e/optional.spec.ts`, `npm run test:e2e:optional`).

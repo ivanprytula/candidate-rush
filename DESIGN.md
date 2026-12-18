@@ -89,6 +89,8 @@ Candidate Rush starts as a warm 1998 shareware platformer and becomes increasing
 
 The HTML interface borrows from game packaging, paper files, office slips, and red decision stamps. Canvas owns the scrolling world and illustrated game objects; HTML/CSS owns menus, reading, controls, and text-heavy states. The visual identity is arcade first, with recruitment bureaucracy as its satire—not an HR dashboard in costume.
 
+2030 is an opt-in epilogue rather than a fourth mandatory era: the standard run ends at 2026 with a provisional verdict, and the player chooses whether to continue into a faster, denser, AI-heavy verification booth. The attract cabinet still cycles all four eras so the endpoint is visible from the title screen.
+
 **Key Characteristics:**
 - Ink-dark game space, paper-colored documents, and a restrained rust stamp.
 - Shareware display lettering for the wordmark and major outcomes; IBM Plex Sans for reading, Plex Serif for file prose and Plex Mono for measured labels.

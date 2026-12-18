@@ -69,6 +69,8 @@ describe('evaluateEnding', () => {
       'model-you-trained',
       'position-agent',
       'verified-human',
+      'agentic-edge-case',
+      'kill-switched',
     ]);
   });
 

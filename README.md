@@ -1,8 +1,8 @@
 # Candidate Rush — Iteration 3
 
-A satirical, browser-based 2D platform runner about the job hunt through four eras: **1998** (simpler times), **2010** (digital recruitment), **2026** (AI, ATS, endless interviews, layoffs and unrealistic expectations) and **2030** (verified humans only).
+A satirical, browser-based 2D platform runner about the job hunt through **1998** (simpler times), **2010** (digital recruitment) and **2026** (AI, ATS, endless interviews, layoffs and unrealistic expectations), with an optional **2030** gauntlet (verified humans only) you can continue into after seeing your provisional verdict.
 
-Iteration 3 establishes the final gameplay identity: play one software developer across all four eras, collect any hard or soft skill you like, survive absurd recruitment challenges, and read the complete knowledge you found after the run. Your starter kit can affect spawn frequency but never determines eligibility or the final decision. The required score is sampled from the loot in each run plus a random percent — the market moves after you do. Only discoveries, achievements, completed interviews and a rejection streak are saved; scores and run history are not.
+Iteration 3 establishes the final gameplay identity: play one software developer across the standard three eras, optionally continue into 2030, collect any hard or soft skill you like, survive absurd recruitment challenges, and read the complete knowledge you found after the run. Your starter kit can affect spawn frequency but never determines eligibility or the final decision. The required score is sampled from the loot in each run plus a random percent — the market moves after you do. Only discoveries, achievements, completed interviews and a rejection streak are saved; scores and run history are not.
 
 ## Quick start
 
@@ -37,7 +37,7 @@ The title screen is an arcade-cabinet attract mode; role and market selection li
 
 1. **Meet one software developer.** You do not choose a role; their starter kit gently biases what appears, but nothing is required or recommended.
 2. **Pick a pace** (Casual, Realistic, Capitalism or AI Apocalypse), then read one short satirical job-market requirement.
-3. **Run through 1998 → 2010 → 2026 → 2030.** Steer, double-jump and slide to collect technologies, tools, concepts, skills and buzzwords. Item names stay above objects; a short mnemonic appears on pickup. Full definitions wait in the journal. Coffee boosts speed, Seniority absorbs one physical collision, and a Referral skips the next obstacle.
+3. **Run through 1998 → 2010 → 2026.** At the provisional verdict, either take that result or continue into the faster, obstacle-dense, AI-heavy **2030** gauntlet. Steer, double-jump and slide to collect technologies, tools, concepts, skills and buzzwords. Item names stay above objects; a short mnemonic appears on pickup. Full definitions wait in the journal. Coffee boosts speed, Seniority absorbs one physical collision, and a Referral skips the next obstacle.
 4. **Explore fragment combinations.** Collect related fragments for humorous, one-time bonuses. Technologies, fragments and combinations persist in your journal across runs.
 5. **Answer recruitment challenges.** Choose one of four responses or decline. There is no technically correct answer; outcomes may reward points, punish honesty, or simply make the recruiter disappear.
 6. **Face the market's final decision.** The required score is sampled from the loot in the run plus a random percent; hidden absurdity and events shift the bar. Endings include offers, rejections, hiring freezes, internal candidates, AI replacement, overqualification and unpaid internships.
@@ -175,7 +175,7 @@ Everything gameplay-facing is data-driven. A selected role gently weights the co
 - **New difficulty**: add a `DifficultyDef` in `src/content/difficulties.ts`; speed, spawn, event, challenge and offer modifiers are consumed by game systems.
 - **New starter-kit item**: add a collectible id to `CAREER.contextCollectibles` in `src/career/careerData.ts`; there are no selectable roles.
 - **New physical or event obstacle**: add an `ObstacleDef` to `src/content/obstacles.ts`, add its id to the relevant level's `obstaclePool`, and give it a look in `OBSTACLE_SPRITES` in `src/render/sprites.ts` (unmapped ids get a generic fallback sprite).
-- **New era / level**: add a `LevelConfig` in `src/levels/` (speed, length, palette, attract ad, event chance/cap, obstacle pool, milestones) and register it in `src/levels/index.ts`. Add a palette entry in `src/render/Palette.ts` with `accent`/`accentSecondary`; optionally add a background-prop drawer to `ENVIRONMENT_PROPS` and a tint to `ENVIRONMENT_TINT` in `src/render/Renderer.ts`. Attract-mode bulbs, billboard copy, HUD colours and the per-era e2e tests/tags are generated from `LEVELS`, so they need no manual edits. `Game.ts` iterates `LEVELS`; nothing is hardcoded to three levels. For a dedicated npm filter script, add `test:e2e:<era-id>` using `--grep @<era-id>`.
+- **New era / level**: add a `LevelConfig` in `src/levels/` (speed, length, palette, attract ad, event chance/cap, obstacle pool, milestones, plus optional `featuredCollectibles`/`featuredBias`, `slotPattern` and `obstacleGapMultiplier`) and register it in `src/levels/index.ts`. Standard eras go in `BASE_LEVELS`; opt-in eras stay in `LEVELS` only. Add a palette entry in `src/render/Palette.ts` with `accent`/`accentSecondary`; optionally add a background-prop drawer to `ENVIRONMENT_PROPS` and a tint to `ENVIRONMENT_TINT` in `src/render/Renderer.ts`. Attract-mode bulbs, billboard copy, HUD colours and the per-era e2e tests/tags are generated from `LEVELS`, so they need no manual edits. For a dedicated npm filter script, add `test:e2e:<era-id>` using `--grep @<era-id>`.
 - **Tuning**: jump velocity/gravity, speeds, gaps, collection heights, scoring values, stumble penalty, offer formula parameters and rejection reasons all live in `src/config.ts`.
 
 Milestones and ceilings are guarded by tests (content integrity, spawn spacing, reachability of fragments, offer bounds), so `npm test` will catch most content mistakes such as unknown ids or impossible placements.
@@ -186,19 +186,20 @@ Milestones and ceilings are guarded by tests (content integrity, spawn spacing, 
 npm test        # Vitest unit and integration tests
 npm run test:e2e  # Playwright browser tests (Chromium)
 npm run test:e2e:levels  # Only the per-era tests
-npm run test:e2e:1998  # Only the 1998 era (also :2010, :2026, :2030)
+npm run test:e2e:1998  # Only the 1998 era (also :2010, :2026, :2030, :optional, :toast)
 npm run test:e2e:touch  # Phone project (touch-only cases)
 npm run test:e2e:keyboard  # Keyboard-first regression cases
 ```
 
 The Playwright suite in `e2e/` covers the attract-mode cabinet (including the
 2× canvas backing store), a single software-developer dossier, every market-condition
-stamp, submitting an application, a complete four-era run to the final
+stamp, submitting an application, a complete run with the optional 2030 era through to the final
 market decision, shareable receipt links, and opening the journal and player record from the results
 screen. It reuses a running dev server on port 5173 when there is one.
 
 Game-era tests in `e2e/levels.spec.ts` are tagged `@1998`, `@2010`, `@2026` and
-`@2030`; the full four-era run tests are tagged `@full-run`. Keyboard
+`@2030`; the optional verdict/continue flow is tagged `@optional`, the sticker
+toast treatment is `@toast`, and the full run tests are tagged `@full-run`. Keyboard
 regressions are `@keyboard` (desktop project); touch cases are `@touch`
 (portrait phone project). Filter any tag directly with
 `npx playwright test --grep @2010`, or use the scripts above.

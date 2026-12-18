@@ -5,6 +5,7 @@ import type { ObstacleDef } from '../content/obstacles';
 import type { PowerUpType } from '../content/powerUps';
 import { LogoRegistry } from './LogoRegistry';
 import { TECH_LOGO_IDS } from './logos';
+import { CONCEPT_ICON_IDS } from './conceptIcons';
 import { getPalette, TECH_COLORS } from './Palette';
 import { drawPillText, type SpriteRegistry } from './Sprite';
 
@@ -169,7 +170,7 @@ export class Renderer {
     readonly sprites: SpriteRegistry,
     readonly renderScale = 1,
   ) {
-    this.logos.preload(TECH_LOGO_IDS);
+    this.logos.preload([...TECH_LOGO_IDS, ...CONCEPT_ICON_IDS]);
   }
 
   /** Reset to logical 960×540 coordinates on the supersampled backing store. */
@@ -425,6 +426,31 @@ export class Renderer {
       postgresql: 'PG',
       docker: 'DK',
       kubernetes: 'K8',
+      reliability: 'RL',
+      scaling: 'SC',
+      hexagonal: 'HX',
+      cqrs: 'CQ',
+      gitops: 'GO',
+      'secret-management': 'SM',
+      'tenant-isolation': 'TI',
+      'ai-gateway': 'AG',
+      'model-gateway': 'MG',
+      'synthetic-data': 'SD',
+      'policy-as-code': 'PA',
+      canary: 'CN',
+      'ai-sdlc': 'AF',
+      'forward-deployed': 'FD',
+      evals: 'EV',
+      a2a: 'A2',
+      graphrag: 'GR',
+      'agent-orchestration': 'AO',
+      inference: 'IS',
+      observability: 'OB',
+      'prompt-security': 'PS',
+      'kill-switch': 'KS',
+      'agentic-rag': 'AR',
+      'trust-layer': 'TL',
+      'async-backbone': 'AB',
     };
     return marks[id] ?? name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase();
   }
@@ -855,7 +881,7 @@ export class Renderer {
     ctx.restore();
   }
 
-  /** The candidate runner keeps the same silhouette through all three eras. */
+  /** The candidate runner keeps the same silhouette through all four eras. */
   drawPlayer(p: PlayerVisual, time: number): void {
     if (p.flash) return;
     const ctx = this.ctx;

@@ -32,6 +32,8 @@ export interface GameOverData {
   };
   difficultyName: string;
   newlyUnlockedAchievements: string[];
+  /** True when the 2026 verdict is provisional and 2030 can still be played. */
+  canContinue?: boolean;
 }
 
 export interface GameOverCallbacks {
@@ -40,6 +42,8 @@ export interface GameOverCallbacks {
   onProfile: () => void;
   onJournal: () => void;
   onShare: () => void;
+  onContinue?: () => void;
+  onFinalize?: () => void;
 }
 
 function esc(value: string): string {
@@ -83,6 +87,8 @@ export class GameOver {
       else if (target.dataset.act === 'profile') callbacks.onProfile();
       else if (target.dataset.act === 'journal') callbacks.onJournal();
       else if (target.dataset.act === 'share') callbacks.onShare();
+      else if (target.dataset.act === 'continue') callbacks.onContinue?.();
+      else if (target.dataset.act === 'finalize') callbacks.onFinalize?.();
     });
   }
 
@@ -117,8 +123,11 @@ export class GameOver {
         : `<div class="bd-empty">Nothing collected. Bold strategy.</div>`;
 
     const bannerClass = offer.offered ? 'offer' : 'reject';
-    const headline = offer.endingLabel;
-    const sub = 'The bar was drawn after you finished. Nothing personal.';
+    const provisional = Boolean(data.canContinue);
+    const headline = provisional ? `Provisional — ${offer.endingLabel}` : offer.endingLabel;
+    const sub = provisional
+      ? 'The 2026 bar was drawn after you finished. 2030 has not reviewed you yet.'
+      : 'The bar was drawn after you finished. Nothing personal.';
 
     const reasonLabel = offer.offered ? 'HOW THIS HAPPENED' : 'THE REASON';
     const reasonText = offer.reason;
@@ -204,7 +213,10 @@ export class GameOver {
         ${knowledgeHtml}
       </div>
       <div class="gameover-actions">
-        <button type="button" class="btn btn-primary" data-act="replay">Run again <span class="key">ENTER</span></button>
+        ${provisional
+          ? '<button type="button" class="btn btn-primary" data-act="continue">Continue to 2030 <span class="key">ENTER</span></button>'
+          : ''}
+        <button type="button" class="${provisional ? 'btn' : 'btn btn-primary'}" data-act="${provisional ? 'finalize' : 'replay'}">${provisional ? 'Take this result' : 'Run again'} ${provisional ? '' : '<span class="key">ENTER</span>'}</button>
         <button type="button" class="btn" data-act="journal">Open journal</button>
         <button type="button" class="btn" data-act="profile">Profile & journal</button>
         <button type="button" class="btn" data-act="share">Share receipt</button>
@@ -224,8 +236,12 @@ export class GameOver {
     this.cardEl.querySelector<HTMLButtonElement>('[data-act="journal"]')?.focus({ preventScroll: true });
   }
 
+  /** Focus the leading action: Continue when the verdict is provisional. */
   focusReplay(): void {
-    this.cardEl.querySelector<HTMLButtonElement>('[data-act="replay"]')?.focus({ preventScroll: true });
+    const selector = this.cardEl.querySelector('[data-act="continue"]')
+      ? '[data-act="continue"]'
+      : '[data-act="replay"]';
+    this.cardEl.querySelector<HTMLButtonElement>(selector)?.focus({ preventScroll: true });
   }
 
   get visible(): boolean {

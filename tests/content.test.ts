@@ -10,6 +10,8 @@ import { OBSTACLES, OBSTACLE_BY_ID } from '../src/content/obstacles';
 import { jumpAirtime, jumpHeight } from '../src/game/Physics';
 import { LEVELS } from '../src/levels';
 import { PALETTES } from '../src/render/Palette';
+import { TECH_LOGO_IDS, collectibleIconUrl, techLogoUrl } from '../src/render/logos';
+import { CONCEPT_ICONS, CONCEPT_ICON_IDS } from '../src/render/conceptIcons';
 
 describe('content integrity', () => {
   it('collectible ids are unique and map to defs', () => {
@@ -166,6 +168,20 @@ describe('content integrity', () => {
     // speed is covered by the "cleared with one jump" test below).
     for (const level of LEVELS) expect(level.obstaclePool).toContain('hiring-freeze');
   });
+
+  it('gives each collectible a brand mark or a concept glyph', () => {
+    for (const id of TECH_LOGO_IDS) {
+      expect(COLLECTIBLE_BY_ID[id], `logo ${id}`).toBeDefined();
+      expect(techLogoUrl(id)).toBe(`/logos/${id}.svg`);
+      expect(collectibleIconUrl(id)).toBe(`/logos/${id}.svg`);
+    }
+    for (const id of CONCEPT_ICON_IDS) {
+      expect(COLLECTIBLE_BY_ID[id], `glyph ${id}`).toBeDefined();
+      expect(CONCEPT_ICONS[id]).toContain('<svg');
+      expect(techLogoUrl(id)).toBeNull();
+      expect(collectibleIconUrl(id)).toContain('data:image/svg+xml');
+    }
+  });
 });
 
 describe('level definitions', () => {
@@ -199,6 +215,41 @@ describe('level definitions', () => {
     expect(LEVELS[0].length).toBeLessThan(LEVELS[1].length);
     expect(LEVELS[1].length).toBeLessThan(LEVELS[2].length);
     expect(LEVELS[2].length).toBeLessThan(LEVELS[3].length);
+  });
+
+  it('keeps outcome milestones to the last two beats of every era', () => {
+    const resultLike = /offer|final decision|not hired/i;
+    for (const level of LEVELS) {
+      const outcomes = level.milestones
+        .map((milestone, index) => ({ milestone, index }))
+        .filter(({ milestone }) => milestone.outcome);
+      expect(outcomes.length, `${level.id} needs a result beat`).toBeGreaterThan(0);
+      for (const { milestone, index } of outcomes) {
+        expect(index, `${level.id}: ${milestone.label}`).toBeGreaterThanOrEqual(
+          level.milestones.length - 2,
+        );
+        expect(index).toBeLessThan(level.milestones.length);
+      }
+      for (const [index, milestone] of level.milestones.entries()) {
+        if (resultLike.test(milestone.label)) {
+          expect(milestone.outcome, `${level.id}: ${milestone.label}`).toBe(true);
+          expect(index).toBeGreaterThanOrEqual(level.milestones.length - 2);
+        }
+      }
+    }
+  });
+
+  it('features valid collectibles in every era with a measured bias', () => {
+    for (const level of LEVELS) {
+      expect(level.featuredCollectibles.length, level.id).toBeGreaterThan(0);
+      for (const id of level.featuredCollectibles) {
+        expect(COLLECTIBLE_BY_ID[id], `${level.id} -> ${id}`).toBeDefined();
+      }
+      if (level.featuredBias !== undefined) {
+        expect(level.featuredBias).toBeGreaterThan(0);
+        expect(level.featuredBias).toBeLessThan(1);
+      }
+    }
   });
 
   it('references valid palettes and obstacle pools', () => {

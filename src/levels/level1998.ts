@@ -17,5 +17,7 @@ export const level1998: LevelConfig = {
   eventChance: 0.15,
   maxEvents: 1,
   obstaclePool: ['paperwork', 'portfolio-stack', 'calendar-wall', 'unrealistic-requirements', 'layoffs', 'hiring-freeze'],
+  featuredCollectibles: ['reliability', 'scaling'],
+  featuredBias: 0.6,
   milestones: MILESTONES_1998,
 };

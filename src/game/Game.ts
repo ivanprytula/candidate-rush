@@ -8,7 +8,7 @@ import type { Obstacle } from '../entities/Obstacle';
 import type { PowerUp } from '../entities/PowerUp';
 import type { ChallengePickup } from '../entities/ChallengePickup';
 import { Player } from '../entities/Player';
-import { LEVELS, type LevelConfig } from '../levels';
+import { BASE_LEVELS, LEVELS, type LevelConfig } from '../levels';
 import { Renderer } from '../render/Renderer';
 import { getPalette } from '../render/Palette';
 import { createSpriteRegistry } from '../render/sprites';
@@ -90,6 +90,9 @@ export class Game {
   private profile: CareerProfile | null = null;
   private levelIndex = 0;
   private level: LevelConfig = LEVELS[0];
+  /** The standard run stops at 2026; 2030 is appended only on Continue. */
+  private activeLevels: LevelConfig[] = BASE_LEVELS;
+  private provisionalResult = false;
   private obstacles: Obstacle[] = [];
   private collectibles: Collectible[] = [];
   private milestones: Milestone[] = [];
@@ -149,6 +152,8 @@ export class Game {
       onJournal: () => this.openKnowledgeJournal(),
       onCloseJournal: () => this.closeKnowledgeJournal(),
       onReplay: () => this.replay(),
+      onContinueRun: () => this.continueRun(),
+      onFinalizeRun: () => this.finalizeProvisional(),
       onChangeCareer: () => this.changeCareer(),
       onShareReceipt: () => this.shareReceipt(this.lastReceipt),
       onShareProfile: () => this.shareProfile(),
@@ -243,12 +248,14 @@ export class Game {
     this.challengesCompleted = 0;
     this.hiddenAbsurdity = 0;
     this.levelIndex = 0;
+    this.activeLevels = BASE_LEVELS;
+    this.provisionalResult = false;
     this.vacancy = generateVacancy(
       getCareer(profile.careerId),
       mulberry32((this.runSeed ^ 0x51f15e) >>> 0),
     );
     const plannedChallengeIds = new Set(this.store.completedChallenges);
-    this.spawnPlans = LEVELS.map((level, index) => {
+    this.spawnPlans = this.activeLevels.map((level, index) => {
       const seed = (this.runSeed + index * 7919) >>> 0;
       const options = {
         difficultyId: this.difficultyId,
@@ -294,7 +301,7 @@ export class Game {
   }
 
   private startLevel(): void {
-    const level = LEVELS[this.levelIndex];
+    const level = this.activeLevels[this.levelIndex];
     this.level = level;
     this.camera.reset();
     this.player.reset(CONFIG.player.screenX);
@@ -314,7 +321,7 @@ export class Game {
       accent: palette.accent,
       accentSecondary: palette.accentSecondary,
       levelNumber: this.levelIndex + 1,
-      levelCount: LEVELS.length,
+      levelCount: this.activeLevels.length,
       milestoneFractions: level.milestones.map((m) => m.x / level.length),
       difficultyName: getDifficulty(this.difficultyId).name,
     });
@@ -323,12 +330,15 @@ export class Game {
   }
 
   private completeLevel(): void {
-    if (this.levelIndex >= LEVELS.length - 1) {
-      this.finishRun();
+    if (this.levelIndex >= this.activeLevels.length - 1) {
+      // The base run ends with a provisional verdict. Declining it finalizes
+      // the current offer; accepting appends the optional 2030 gauntlet.
+      if (this.activeLevels.length === BASE_LEVELS.length) this.finishRun(false);
+      else this.finishRun();
       return;
     }
     const cleared = this.level;
-    const next = LEVELS[this.levelIndex + 1];
+    const next = this.activeLevels[this.levelIndex + 1];
     this.setState('LEVEL_TRANSITION');
     this.ui.hud.hide();
     this.ui.transition.show({
@@ -342,10 +352,50 @@ export class Game {
     if (this.state !== 'LEVEL_TRANSITION') return;
     this.ui.transition.hide();
     this.levelIndex += 1;
-    if (this.levelIndex >= LEVELS.length) {
+    if (this.levelIndex >= this.activeLevels.length) {
       this.finishRun();
       return;
     }
+    this.startLevel();
+  }
+
+  /** Accept the 2026 verdict without playing the optional era. */
+  private finalizeProvisional(): void {
+    if (this.state !== 'GAMEOVER' || !this.provisionalResult) return;
+    this.finishRun(true);
+  }
+
+  /** Append the optional 2030 era and keep the run's score and discoveries. */
+  private continueRun(): void {
+    if (this.state !== 'GAMEOVER' || !this.provisionalResult || !this.profile) return;
+    this.ui.gameOver.hide();
+    this.activeLevels = LEVELS;
+    const index = BASE_LEVELS.length;
+
+    const plannedChallengeIds = new Set(this.store.completedChallenges);
+    for (const plan of this.spawnPlans) {
+      for (const challenge of plan.challenges) plannedChallengeIds.add(challenge.def.id);
+    }
+    const seed = (this.runSeed + index * 7919) >>> 0;
+    const spawn = new SpawnSystem(mulberry32(seed)).generate(this.activeLevels[index], this.profile, {
+      difficultyId: this.difficultyId,
+      completedChallengeIds: [...plannedChallengeIds],
+    });
+    this.spawnPlans.push(spawn);
+    for (const collectible of spawn.collectibles) {
+      for (const fragmentId of collectible.def.fragments) this.possibleFragments.add(fragmentId);
+    }
+    this.maxScoreTotal =
+      this.spawnPlans.reduce((total, plan) => total + plan.maxScore, 0) +
+      possibleCombinationBonus(this.possibleFragments);
+    this.lootScoreTotal = this.spawnPlans.reduce(
+      (total, plan) =>
+        total + plan.collectibles.reduce((sum, item) => sum + collectibleMaxPoints(item.def), 0),
+      0,
+    );
+
+    this.provisionalResult = false;
+    this.levelIndex = index;
     this.startLevel();
   }
 
@@ -500,11 +550,12 @@ export class Game {
     this.setState('PLAYING');
   }
 
-  private finishRun(): void {
+  private finishRun(final = true): void {
     if (!this.profile) {
       this.showMenu();
       return;
     }
+    this.provisionalResult = !final;
     this.setState('GAMEOVER');
     this.ui.hud.hide();
     this.ui.dialog.hide();
@@ -547,23 +598,28 @@ export class Game {
       collectedTechnologyIds: [...this.collectedSkills],
     };
     // Only the streak is kept; scores and run history are deliberately discarded.
-    this.store.recordOutcome(offer.offered);
+    // A provisional 2026 verdict does not touch it — that happens once, at the
+    // final verdict (either "Take this result" or the end of 2030).
+    if (final) this.store.recordOutcome(offer.offered);
     const categories = new Set(
       [...this.collectedSkills]
         .map((id) => COLLECTIBLE_BY_ID[id]?.category)
         .filter((category): category is NonNullable<typeof category> => Boolean(category)),
     );
-    const newlyUnlockedAchievements = this.achievementSystem
-      .evaluate(
-        {
-          ...runRecord,
-          categoryCount: categories.size,
-          completedFinalEra: this.levelIndex === LEVELS.length - 1,
-          technicalScore,
-        },
-        this.store,
-      )
-      .map((id) => ACHIEVEMENTS.find((achievement) => achievement.id === id)?.name ?? id);
+    const newlyUnlockedAchievements = final
+      ? this.achievementSystem
+          .evaluate(
+            {
+              ...runRecord,
+              categoryCount: categories.size,
+              completedFinalEra: this.levelIndex === this.activeLevels.length - 1,
+              completed2030: this.levelIndex === LEVELS.length - 1,
+              technicalScore,
+            },
+            this.store,
+          )
+          .map((id) => ACHIEVEMENTS.find((achievement) => achievement.id === id)?.name ?? id)
+      : [];
     const rank = dossierRank(
       this.store.discoveredTechnologies.length,
       this.store.discoveredFragments.length,
@@ -614,6 +670,7 @@ export class Game {
         challengeCount: this.challengesCompleted,
         technicalScore,
       },
+      canContinue: !final,
     });
   }
 
@@ -899,7 +956,9 @@ export class Game {
   }
 
   private updateGameOver(): void {
-    if (this.input.consumePress('confirm')) this.replay();
+    if (!this.input.consumePress('confirm')) return;
+    if (this.provisionalResult) this.continueRun();
+    else this.replay();
   }
 
   // ── Rendering ────────────────────────────────────────────────────────
@@ -931,7 +990,8 @@ export class Game {
         else this.renderBackdropOnly(LEVELS[LEVELS.length - 1].palette, this.elapsed * 12);
         break;
       case 'LEVEL_TRANSITION': {
-        const next = LEVELS[Math.min(this.levelIndex + 1, LEVELS.length - 1)];
+        const next =
+          this.activeLevels[Math.min(this.levelIndex + 1, this.activeLevels.length - 1)];
         this.renderBackdropOnly(next.palette, this.elapsed * 40);
         break;
       }

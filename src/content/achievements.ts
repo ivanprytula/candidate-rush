@@ -4,7 +4,8 @@ export type AchievementRule =
   | 'professional-collector'
   | 'unicorn'
   | 'rejected-again'
-  | 'perfect-candidate';
+  | 'perfect-candidate'
+  | 'completed-2030';
 
 export interface AchievementDef {
   id: string;
@@ -23,8 +24,14 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'ai-survivor',
     name: 'AI Survivor',
-    description: 'Survive the automated hiring market through 2030 with your human status intact.',
+    description: 'Reach the final verdict of a run with your human status intact.',
     rule: 'ai-survivor',
+  },
+  {
+    id: 'verified-human',
+    name: 'Verified Human',
+    description: 'Choose the optional 2030 gauntlet and survive the verification booths.',
+    rule: 'completed-2030',
   },
   {
     id: 'professional-collector',

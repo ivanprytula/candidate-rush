@@ -15,6 +15,11 @@ function generate(levelIndex: number, profile: CareerProfile, seed: number) {
   return new SpawnSystem(mulberry32(seed)).generate(LEVELS[levelIndex], profile);
 }
 
+/** Role-context bias is a separate layer from the era's featured pool. */
+function withoutFeatured(levelIndex: number) {
+  return { ...LEVELS[levelIndex], featuredCollectibles: [] };
+}
+
 describe('SpawnSystem', () => {
   it('is deterministic for a given seed', () => {
     const profile = fullProfile('software-developer');
@@ -42,7 +47,7 @@ describe('SpawnSystem', () => {
     let contextualCount = 0;
     let totalCount = 0;
     for (let seed = 1; seed <= 30; seed++) {
-      const result = new SpawnSystem(mulberry32(seed)).generate(LEVELS[0], profile);
+      const result = new SpawnSystem(mulberry32(seed)).generate(withoutFeatured(0), profile);
       for (const collectible of result.collectibles) {
         totalCount++;
         if (contextual.has(collectible.def.id)) contextualCount++;
@@ -163,7 +168,11 @@ describe('SpawnSystem', () => {
     for (const [levelIndex, level] of LEVELS.entries()) {
       for (const seed of [1, 2, 3, 4, 5]) {
         const result = generate(levelIndex, fullProfile('software-developer'), seed);
-        const minGap = level.speed * CONFIG.spawn.obstacleGapMinSeconds - 1;
+        const minGap =
+          level.speed *
+            CONFIG.spawn.obstacleGapMinSeconds *
+            (level.obstacleGapMultiplier ?? 1) -
+          1;
         for (let i = 1; i < result.obstacles.length; i++) {
           expect(result.obstacles[i].x - result.obstacles[i - 1].x).toBeGreaterThanOrEqual(minGap);
         }
@@ -211,7 +220,7 @@ describe('SpawnSystem', () => {
     for (let i = 0; i < LEVELS.length; i++) total += generate(i, profile, 100 + i).maxScore;
     // A run should be worth a few hundred points, with milestones a modest share.
     expect(total).toBeGreaterThan(250);
-    expect(total).toBeLessThan(1200);
+    expect(total).toBeLessThan(2000);
   });
 
   it('biases collectibles toward the selected role context', () => {
@@ -221,7 +230,7 @@ describe('SpawnSystem', () => {
     let contextualCount = 0;
     let totalCount = 0;
     for (let seed = 1; seed <= 12; seed++) {
-      const result = generate(0, profile, seed);
+      const result = new SpawnSystem(mulberry32(seed)).generate(withoutFeatured(0), profile);
       for (const c of result.collectibles) {
         totalCount++;
         if (contextual.has(c.def.id)) contextualCount++;
@@ -245,4 +254,32 @@ describe('SpawnSystem', () => {
     expect(sawWildcard).toBe(true);
   });
 
+  it('biases each era toward its featured collectibles without gating the rest', () => {
+    const profile = fullProfile('software-developer');
+    for (const [index, level] of LEVELS.entries()) {
+      const featured = new Set(level.featuredCollectibles);
+      let featuredCount = 0;
+      let totalCount = 0;
+      let wildcard = false;
+      for (let seed = 1; seed <= 12; seed++) {
+        for (const c of generate(index, profile, seed).collectibles) {
+          totalCount++;
+          if (featured.has(c.def.id)) featuredCount++;
+          else wildcard = true;
+        }
+      }
+      expect(featuredCount / totalCount, level.id).toBeGreaterThan(0.25);
+      expect(wildcard, `${level.id} still spawns non-featured loot`).toBe(true);
+    }
+  });
+
+  it('makes the optional 2030 era a dense gauntlet', () => {
+    const profile = fullProfile('software-developer');
+    const countObstacles = (index: number) =>
+      new SpawnSystem(mulberry32(42)).generate(LEVELS[index], profile).obstacles.length;
+    const base = countObstacles(2);
+    const bonus = countObstacles(3);
+    expect(bonus).toBeGreaterThanOrEqual(base * 2.5);
+    expect(LEVELS[3].speed).toBeGreaterThan(LEVELS[2].speed);
+  });
 });

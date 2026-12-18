@@ -133,6 +133,92 @@ export const OBSTACLES: ObstacleDef[] = [
       scorePenalty: 4,
     },
   },
+
+  // ── 2030 gauntlet obstacles ───────────────────────────────────────────
+  {
+    id: 'agent-gate',
+    label: 'AGENT GATE',
+    kind: 'physical',
+    width: 44,
+    height: 72,
+    description: 'A turnstile that asks whether you are an agent before letting you through.',
+  },
+  {
+    id: 'verification-turnstile',
+    label: 'VERIFIED?',
+    kind: 'physical',
+    width: 40,
+    height: 68,
+    description: 'A gate that lights up for everyone except the person standing in front of it.',
+  },
+  {
+    id: 'prompt-injection-wall',
+    label: 'INJECTION',
+    kind: 'physical',
+    width: 56,
+    height: 50,
+    description: 'Untrusted text that tries very hard to become a real instruction.',
+  },
+  {
+    id: 'ai-interviewer',
+    label: 'AI PANEL',
+    kind: 'physical',
+    width: 46,
+    height: 62,
+    description: 'Three avatars and nobody who can answer a question about the role.',
+  },
+  {
+    id: 'eval-wall',
+    label: 'EVAL WALL',
+    kind: 'physical',
+    width: 52,
+    height: 56,
+    description: 'A metric nobody discovered, measuring something nobody asked for.',
+  },
+  {
+    id: 'model-fallback',
+    label: 'FALLBACK',
+    kind: 'physical',
+    width: 48,
+    height: 52,
+    description: 'The second model arrives just as confused as the first one.',
+  },
+  {
+    id: 'automated-rejection',
+    label: 'AUTO-REJECT',
+    kind: 'event',
+    width: 90,
+    height: 46,
+    description: 'A decision reached before you finished typing.',
+    event: {
+      text: 'Your application was reviewed and declined while you were still typing this sentence.',
+      scorePenalty: 6,
+    },
+  },
+  {
+    id: 'ai-use-waiver',
+    label: 'AI WAIVER',
+    kind: 'event',
+    width: 88,
+    height: 46,
+    description: 'You agree that all of it was definitely yours.',
+    event: {
+      text: 'Please confirm that every line you wrote was human, including the parts written by the assistant.',
+      scorePenalty: 5,
+    },
+  },
+  {
+    id: 'human-escalation-queue',
+    label: 'NO HUMAN',
+    kind: 'event',
+    width: 92,
+    height: 46,
+    description: 'Escalation is available, in principle, someday.',
+    event: {
+      text: 'Your escalation has been escalated. A human will review it when a human is available.',
+      scorePenalty: 5,
+    },
+  },
 ];
 
 export const OBSTACLE_BY_ID: Record<string, ObstacleDef> = Object.fromEntries(

@@ -197,6 +197,13 @@ export class HUD {
     const div = document.createElement('div');
     div.className = `toast toast-${t.kind}`;
 
+    if (t.kind === 'milestone') {
+      const badge = document.createElement('span');
+      badge.className = 'toast-badge';
+      badge.textContent = 'MILESTONE';
+      div.appendChild(badge);
+    }
+
     const head = document.createElement('div');
     head.className = 'toast-head';
     const title = document.createElement('span');
