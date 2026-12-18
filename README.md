@@ -236,11 +236,23 @@ A browser smoke pass verified the single dossier, the job-market briefing, visib
 - **Pre-commit:** `.githooks/pre-commit` runs `npm run typecheck` and `npm test`. It is installed by the `prepare` script (`git config core.hooksPath .githooks`); use `git commit --no-verify` to skip it deliberately.
 - **GitHub Actions:** `.github/workflows/ci.yml` runs typecheck, tests and the production build on Node 20 and 22, plus the Playwright Chromium suite, for every pull request and every push to `main`.
 
+## Deployment
+
+The game is deployed as a static site on Firebase Hosting (project `candidate-rush`, site `https://candidate-rush.web.app`). Configuration lives in `firebase.json` (serves `dist/`, SPA rewrites, cache headers) and `.firebaserc` (default project).
+
+```bash
+npm run deploy          # build and deploy to https://candidate-rush.web.app
+npm run deploy:preview  # build and deploy to a temporary preview channel (7 days)
+```
+
+One-time machine setup: `npm install -g firebase-tools` and `firebase login`.
+
 ## Credits
 
 - **Display type:** Bowlby One SC (SIL Open Font License), self-hosted in `public/fonts/`.
 - **UI type:** IBM Plex Sans, IBM Plex Mono and IBM Plex Serif (SIL Open Font License), self-hosted in `public/fonts/`.
 - **Technology marks:** [Devicon](https://devicon.dev) (MIT), stored in `public/logos/`. All product names and logos are trademarks of their respective owners and are used only to identify the technologies.
+- **Asset sizing:** logos are SVGO-minified and fonts are subset to the glyphs the game uses. If you add new characters, rerun `scripts/subset-fonts.py` (requires `fonttools` and `brotli`).
 
 ## Future scope
 
