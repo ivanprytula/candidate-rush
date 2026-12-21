@@ -128,6 +128,8 @@ The interface palette uses warm paper and restrained rust against deep green-bla
 
 **Display / Body / File / Label Fonts:** Bowlby One SC (self-hosted) for the arcade voice, IBM Plex Sans for UI copy, IBM Plex Serif for printed-file prose, and IBM Plex Mono for keys and measured data. All four families are self-hosted, so the interface does not inherit the player's OS fonts. Display lettering is reserved for brand, screen titles, stamps and large score/outcome moments.
 
+Ukrainian is supported through self-hosted Cyrillic subsets of the Plex families. Bowlby One SC is Latin-only, so in the Ukrainian locale display slots use IBM Plex Sans 700 while the Latin wordmark keeps its arcade face.
+
 ### Hierarchy
 - **Display** (Bowlby One SC, 17–31px, regular, 0.95–1.1 line-height): Wordmark, cabinet marquee, stamps and major outcomes.
 - **Title** (IBM Plex Sans, 13–25px, 600–700): Role names, panel headings and buttons.

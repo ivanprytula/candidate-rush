@@ -20,6 +20,12 @@ export const CONFIG = {
   /** Fixed simulation step (seconds). Rendering runs at display refresh rate. */
   fixedDt: 1 / 120,
 
+  /** Title-cabinet attract mode. */
+  attract: {
+    /** Seconds each era stays on screen before the marquee advances. */
+    eraSeconds: 9,
+  },
+
   player: {
     width: 36,
     height: 52,
@@ -60,7 +66,8 @@ export const CONFIG = {
   },
 
   stumble: {
-    penalty: 5,
+    /** Points subtracted when the runner clips a physical obstacle. */
+    penalty: 10,
     /** Invulnerability window after clipping an obstacle (milliseconds). */
     iframesMs: 800,
     /** Forward-speed multiplier while recovering from a clipped obstacle. */

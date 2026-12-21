@@ -8,6 +8,8 @@ import { FRAGMENTS, type FragmentDef } from '../content/knowledge';
 import { FRAGMENT_RELATIONSHIPS } from '../content/knowledgeGraph';
 import { collectibleIconUrl } from '../render/logos';
 import { hideElement, isShown, showElement } from './dom';
+import { t, tp } from '../i18n';
+import { categoryLabel } from '../i18n/content';
 
 export interface KnowledgeCollection {
   technologyIds: readonly string[];
@@ -77,7 +79,7 @@ function relatedNames(ids: readonly string[]): string[] {
 
 function renderRelated(names: string[]): string {
   if (names.length === 0) return '';
-  return `<p class="knowledge-related"><span>Related</span> ${names.map(esc).join(' · ')}</p>`;
+  return `<p class="knowledge-related"><span>${t('journal.related')}</span> ${names.map(esc).join(' · ')}</p>`;
 }
 
 function renderReference(fragment: FragmentDef): string {
@@ -85,7 +87,7 @@ function renderReference(fragment: FragmentDef): string {
   try {
     const url = new URL(fragment.readingUrl);
     if (url.protocol !== 'https:') return '';
-    return `<a class="knowledge-reference" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">Read more ↗</a>`;
+    return `<a class="knowledge-reference" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">${t('journal.readMore')}</a>`;
   } catch {
     return '';
   }
@@ -94,7 +96,7 @@ function renderReference(fragment: FragmentDef): string {
 export function renderKnowledgeGroups(collection: KnowledgeCollection): string {
   const groups = buildKnowledgeGroups(collection);
   if (groups.length === 0) {
-    return `<p class="knowledge-empty">No knowledge collected this run. The job market learned nothing, either.</p>`;
+    return `<p class="knowledge-empty">${t('journal.empty')}</p>`;
   }
 
   return `<div class="knowledge-groups">${groups
@@ -126,12 +128,12 @@ export function renderKnowledgeGroups(collection: KnowledgeCollection): string {
           <summary class="knowledge-group-summary">
             <span class="knowledge-item-name">${logo ? `<img class="tech-logo" src="${logo}" alt="" loading="lazy">` : ''}${esc(collectible.name)}</span>
             <span class="knowledge-mnemonic">${esc(collectible.mnemonic)}</span>
-            <span class="knowledge-group-count">${CATEGORY_LABELS[collectible.category]} · ${technologyCollected ? 'Collected' : 'Fragment only'} · ${fragments.length} fragment${fragments.length === 1 ? '' : 's'}</span>
+            <span class="knowledge-group-count">${categoryLabel(collectible.category, CATEGORY_LABELS[collectible.category])} · ${technologyCollected ? t('journal.collected') : t('journal.fragmentOnly')} · ${t('journal.fragmentCount', { fragments: tp('plural.fragments', fragments.length) })}</span>
           </summary>
           <div class="knowledge-group-body">
             ${technologyCollected ? `<p class="knowledge-definition">${esc(collectible.description)}</p>` : ''}
             ${technologyCollected ? renderRelated(relatedTech) : ''}
-            ${fragmentRows || `<p class="knowledge-empty">No fragments collected from this one. Yet.</p>`}
+            ${fragmentRows || `<p class="knowledge-empty">${t('journal.noFragments')}</p>`}
           </div>
         </details>`;
     })
@@ -151,10 +153,10 @@ export class KnowledgeJournal {
       <section class="knowledge-journal-card" role="dialog" aria-modal="true" aria-labelledby="knowledge-journal-title">
         <header class="knowledge-journal-head">
           <div>
-            <h2 id="knowledge-journal-title">Knowledge journal</h2>
-            <p class="knowledge-journal-subtitle">A slower look at what you picked up.</p>
+            <h2 id="knowledge-journal-title">${t('journal.title')}</h2>
+            <p class="knowledge-journal-subtitle">${t('journal.subtitle')}</p>
           </div>
-          <button type="button" class="btn knowledge-journal-close">Back</button>
+          <button type="button" class="btn knowledge-journal-close">${t('journal.back')}</button>
         </header>
         <div class="knowledge-journal-content"></div>
       </section>`;
@@ -171,7 +173,7 @@ export class KnowledgeJournal {
     const groups = buildKnowledgeGroups(collection);
     const itemCount =
       new Set(collection.technologyIds).size + new Set(collection.fragmentIds).size;
-    this.countEl.textContent = `${itemCount} item${itemCount === 1 ? '' : 's'} collected · definitions can wait until you do.`;
+    this.countEl.textContent = t('journal.itemCount', { items: tp('plural.items', itemCount) });
     this.contentEl.innerHTML = renderKnowledgeGroups(collection);
     showElement(this.el);
     this.el

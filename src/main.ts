@@ -2,6 +2,10 @@ import './style.css';
 import { CONFIG } from './config';
 import { Game } from './game/Game';
 import { Input } from './game/Input';
+import { initLocale } from './i18n';
+
+// Resolve EN/UA before any UI is constructed.
+initLocale();
 
 const stage = document.getElementById('stage') as HTMLElement;
 const canvas = document.getElementById('game') as HTMLCanvasElement;

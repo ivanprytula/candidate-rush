@@ -2,6 +2,8 @@
  * Self-contained share links. Everything lives in the URL hash — no backend,
  * no accounts, no localStorage writes, no personal data.
  */
+import { t, tp } from '../i18n';
+
 export interface SharedReceipt {
   v: 1;
   ending: string;
@@ -72,12 +74,23 @@ export function clearReceiptFromLocation(): void {
 
 export function receiptCopyText(receipt: SharedReceipt): string {
   const move = receipt.variance >= 0 ? `+${receipt.variance}%` : `${receipt.variance}%`;
-  const verdict = receipt.offered ? 'They actually hired someone.' : 'Still no offer. Naturally.';
+  const verdict = receipt.offered ? t('receipt.copyVerdictOffer') : t('receipt.copyVerdictReject');
   return [
     `${receipt.rank} · ${receipt.difficulty}`,
     `${receipt.ending} — ${receipt.reason}`,
-    `Score ${Math.round(receipt.score).toLocaleString('en-US')} / bar ${Math.round(receipt.threshold).toLocaleString('en-US')} (market moved ${move}).`,
-    `${receipt.technologies} technologies · ${receipt.fragments} fragments · absurdity ${Math.round(receipt.absurdity)}%.`,
-    `${receipt.streak} rejections in a row. ${verdict}`,
+    t('receipt.copyScore', {
+      score: Math.round(receipt.score).toLocaleString('en-US'),
+      threshold: Math.round(receipt.threshold).toLocaleString('en-US'),
+      move,
+    }),
+    t('receipt.copyCollection', {
+      technologies: tp('plural.technologies', receipt.technologies),
+      fragments: tp('plural.fragments', receipt.fragments),
+      absurdity: Math.round(receipt.absurdity),
+    }),
+    t('receipt.copyStreak', {
+      rejections: tp('plural.rejections', receipt.streak),
+      verdict,
+    }),
   ].join('\n');
 }

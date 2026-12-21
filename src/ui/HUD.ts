@@ -1,6 +1,8 @@
 import { formatScore, hideElement, showElement } from './dom';
 import { POWER_UPS } from '../content/powerUps';
 import type { PowerUpStatus } from '../systems/PowerUpSystem';
+import { t } from '../i18n';
+import { powerUpName } from '../i18n/content';
 
 export interface HudLevelInfo {
   eraId: string;
@@ -79,22 +81,22 @@ export class HUD {
           <div class="hud-level"></div>
           <div class="hud-vacancy" aria-live="polite"></div>
         </div>
-        <div class="hud-progress" role="group" aria-label="Recruitment journey">
+        <div class="hud-progress" role="group" aria-label="${t('hud.journey')}">
           <div class="journey-steps">
-            <span class="journey-step" data-step="0"><i>1</i><b>CV FILED</b></span>
-            <span class="journey-step" data-step="1"><i>2</i><b>SCREENING</b></span>
-            <span class="journey-step" data-step="2"><i>3</i><b>INTERVIEWS</b></span>
-            <span class="journey-step" data-step="3"><i>4</i><b>VERDICT</b></span>
+            <span class="journey-step" data-step="0"><i>1</i><b>${t('hud.stepFiled')}</b></span>
+            <span class="journey-step" data-step="1"><i>2</i><b>${t('hud.stepScreening')}</b></span>
+            <span class="journey-step" data-step="2"><i>3</i><b>${t('hud.stepInterviews')}</b></span>
+            <span class="journey-step" data-step="3"><i>4</i><b>${t('hud.stepVerdict')}</b></span>
           </div>
-          <div class="progress-track" role="progressbar" aria-label="Progress through the recruitment journey" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="progress-track" role="progressbar" aria-label="${t('hud.progressLabel')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div class="progress-fill"></div>
             <div class="progress-ticks"></div>
           </div>
         </div>
         <div class="hud-right">
-          <div class="hud-stat score-stat"><span class="stat-label">ARCADE SCORE</span><span class="stat-value hud-score">0</span></div>
-          <div class="hud-stat fragment-stat"><span class="stat-label">FRAGMENTS</span><span class="fragment-count"><i aria-hidden="true"></i><span class="stat-value hud-frags">0</span></span></div>
-          <button type="button" class="hud-pause" aria-label="Pause game">II</button>
+          <div class="hud-stat score-stat"><span class="stat-label">${t('hud.score')}</span><span class="stat-value hud-score">0</span></div>
+          <div class="hud-stat fragment-stat"><span class="stat-label">${t('hud.fragments')}</span><span class="fragment-count"><i aria-hidden="true"></i><span class="stat-value hud-frags">0</span></span></div>
+          <button type="button" class="hud-pause" aria-label="${t('hud.pause')}">II</button>
         </div>
       </div>
       <div class="hud-powerups" aria-live="polite"></div>
@@ -132,7 +134,7 @@ export class HUD {
     this.el.style.setProperty('--era-secondary', info.accentSecondary);
     this.eraEl.textContent = info.eraLabel;
     this.levelEl.textContent =
-      `LEVEL ${info.levelNumber} / ${info.levelCount}` +
+      t('hud.level', { current: info.levelNumber, total: info.levelCount }) +
       (info.difficultyName ? ` · ${info.difficultyName.toUpperCase()}` : '');
     this.ticksEl.innerHTML = info.milestoneFractions
       .map((fraction) => {
@@ -191,18 +193,18 @@ export class HUD {
     }
     if (state.roleName !== this.lastRoleName) {
       this.lastRoleName = state.roleName;
-      this.vacancyEl.textContent = `ROLE CONTEXT · ${state.roleName.toUpperCase()}`;
+      this.vacancyEl.textContent = t('hud.roleContext', { role: state.roleName.toUpperCase() });
     }
   }
 
-  toast(t: ToastInput): void {
+  toast(input: ToastInput): void {
     const div = document.createElement('div');
-    div.className = `toast toast-${t.kind}`;
+    div.className = `toast toast-${input.kind}`;
 
-    if (t.kind === 'milestone') {
+    if (input.kind === 'milestone') {
       const badge = document.createElement('span');
       badge.className = 'toast-badge';
-      badge.textContent = 'MILESTONE';
+      badge.textContent = t('hud.milestone');
       div.appendChild(badge);
     }
 
@@ -210,32 +212,32 @@ export class HUD {
     head.className = 'toast-head';
     const title = document.createElement('span');
     title.className = 'toast-title';
-    title.textContent = t.title;
+    title.textContent = input.title;
     head.appendChild(title);
-    if (t.points !== undefined) {
+    if (input.points !== undefined) {
       const points = document.createElement('span');
       points.className = 'toast-points';
-      points.textContent = `${t.points > 0 ? '+' : ''}${t.points}`;
+      points.textContent = `${input.points > 0 ? '+' : ''}${input.points}`;
       head.appendChild(points);
     }
     div.appendChild(head);
 
-    if (t.text) {
+    if (input.text) {
       const body = document.createElement('div');
       body.className = 'toast-text';
-      body.textContent = t.text;
+      body.textContent = input.text;
       div.appendChild(body);
     }
-    if (t.link) {
+    if (input.link) {
       try {
-        const url = new URL(t.link.url);
+        const url = new URL(input.link.url);
         if (url.protocol === 'https:') {
           const link = document.createElement('a');
           link.className = 'toast-link';
           link.href = url.href;
           link.target = '_blank';
           link.rel = 'noopener noreferrer';
-          link.textContent = t.link.label;
+          link.textContent = input.link.label;
           div.appendChild(link);
         }
       } catch {
@@ -251,7 +253,7 @@ export class HUD {
     window.setTimeout(() => {
       div.classList.add('toast-out');
       window.setTimeout(() => div.remove(), 240);
-    }, TOAST_DURATION_MS[t.kind]);
+    }, TOAST_DURATION_MS[input.kind]);
   }
 
   clearToasts(): void {
@@ -279,7 +281,7 @@ export class HUD {
             ? `${Math.ceil(powerUp.remainingSeconds)}s`
             : `×${powerUp.charges ?? 0}`;
         const label = document.createElement('span');
-        label.textContent = `${POWER_UPS[powerUp.type].name} ${amount}`;
+        label.textContent = `${powerUpName(powerUp.type, POWER_UPS[powerUp.type].name)} ${amount}`;
         badge.append(mark, label);
         return badge;
       }),

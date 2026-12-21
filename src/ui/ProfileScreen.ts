@@ -6,6 +6,14 @@ import { RECRUITMENT_CHALLENGES } from '../content/challenges';
 import { CAREERS } from '../career/careerData';
 import { hideElement, isShown, showElement } from './dom';
 import { renderKnowledgeGroups } from './KnowledgeJournal';
+import { t, tp } from '../i18n';
+import {
+  achievementDescription,
+  achievementName,
+  challengePrompt,
+  difficultyName,
+  rankTitle,
+} from '../i18n/content';
 
 export interface ProfileViewData {
   lastDifficultyId: string;
@@ -51,12 +59,12 @@ export class ProfileScreen {
       <section class="profile-card" role="dialog" aria-modal="true" aria-labelledby="profile-title">
         <header class="profile-head">
           <div>
-            <h2 id="profile-title">Player record</h2>
+            <h2 id="profile-title">${t('profile.title')}</h2>
             <p class="profile-subtitle"></p>
           </div>
           <div class="profile-head-actions">
-            <button type="button" class="btn profile-share">Share dossier</button>
-            <button type="button" class="btn profile-close">Back</button>
+            <button type="button" class="btn profile-share">${t('profile.share')}</button>
+            <button type="button" class="btn profile-close">${t('profile.back')}</button>
           </div>
         </header>
         <div class="profile-content"></div>
@@ -73,10 +81,14 @@ export class ProfileScreen {
       data.discoveredFragments.length,
       data.unlockedAchievements.length,
     );
-    const difficulty = DIFFICULTY_BY_ID[data.lastDifficultyId as keyof typeof DIFFICULTY_BY_ID]?.name ?? 'Realistic';
+    const difficulty = DIFFICULTY_BY_ID[data.lastDifficultyId as keyof typeof DIFFICULTY_BY_ID] ?? DIFFICULTY_BY_ID.realistic;
     const subtitle = this.el.querySelector<HTMLElement>('.profile-subtitle');
     if (subtitle) {
-      subtitle.textContent = `${rank.title} · ${difficulty} · ${data.consecutiveRejections} rejection${data.consecutiveRejections === 1 ? '' : 's'} in a row`;
+      subtitle.textContent = t('profile.subtitle', {
+        rank: rankTitle(rank.id, rank.title),
+        difficulty: difficultyName(difficulty.id, difficulty.name),
+        rejections: tp('plural.rejections', data.consecutiveRejections),
+      });
     }
 
     this.contentEl.replaceChildren();
@@ -86,12 +98,12 @@ export class ProfileScreen {
       data.unlockedAchievements.includes(achievement.id),
     ).length;
     const stats: [string, string][] = [
-      ['Dossier rank', rank.title],
-      ['Technologies', String(data.discoveredTechnologies.length)],
-      ['Fragments', String(data.discoveredFragments.length)],
-      ['Combinations', String(data.unlockedCombinations.length)],
-      ['Challenges', String(data.completedChallenges.length)],
-      ['Achievements', `${unlockedCount}/${ACHIEVEMENTS.length}`],
+      [t('profile.statRank'), rankTitle(rank.id, rank.title)],
+      [t('profile.statTechnologies'), String(data.discoveredTechnologies.length)],
+      [t('profile.statFragments'), String(data.discoveredFragments.length)],
+      [t('profile.statCombinations'), String(data.unlockedCombinations.length)],
+      [t('profile.statChallenges'), String(data.completedChallenges.length)],
+      [t('profile.statAchievements'), `${unlockedCount}/${ACHIEVEMENTS.length}`],
     ];
     for (const [label, value] of stats) {
       const stat = document.createElement('div');
@@ -102,12 +114,14 @@ export class ProfileScreen {
     this.contentEl.appendChild(summary);
     const lifetimeNotes = document.createElement('p');
     lifetimeNotes.className = 'profile-lifetime-notes';
-    lifetimeNotes.textContent = `The market never saved your score. It kept what you learned. Next title: ${rank.nextTitle ?? 'nothing left to prove'}.`;
+    lifetimeNotes.textContent = t('profile.lifetime', {
+      next: rank.nextId ? rankTitle(rank.nextId, rank.nextTitle ?? '') : t('profile.nothingLeft'),
+    });
     this.contentEl.appendChild(lifetimeNotes);
 
     const columns = document.createElement('div');
     columns.className = 'profile-columns';
-    const achievements = this.section('Achievements', `${unlockedCount} unlocked`);
+    const achievements = this.section(t('profile.achievements'), t('profile.unlockedCount', { count: unlockedCount }));
     const achievementList = document.createElement('div');
     achievementList.className = 'achievement-list';
     for (const achievement of ACHIEVEMENTS) {
@@ -115,27 +129,33 @@ export class ProfileScreen {
       const card = document.createElement('article');
       card.className = `achievement-item ${unlocked ? 'is-unlocked' : 'is-locked'}`;
       card.append(
-        node('b', 'achievement-name', achievement.name),
-        node('span', 'achievement-description', achievement.description),
-        node('small', 'achievement-state', unlocked ? 'UNLOCKED' : 'LOCKED'),
+        node('b', 'achievement-name', achievementName(achievement.id, achievement.name)),
+        node('span', 'achievement-description', achievementDescription(achievement.id, achievement.description)),
+        node('small', 'achievement-state', unlocked ? t('profile.unlocked') : t('profile.locked')),
       );
       achievementList.appendChild(card);
     }
     achievements.appendChild(achievementList);
     columns.appendChild(achievements);
 
-    const collection = this.section('Knowledge journal', 'Discovered across all runs');
+    const collection = this.section(t('profile.knowledgeJournal'), t('profile.discovered'));
     const comboNames = data.unlockedCombinations
       .map((id) => SKILL_COMBINATIONS.find((combo) => combo.id === id)?.name)
       .filter((name): name is string => Boolean(name));
     const challengeNames = data.completedChallenges
-      .map((id) => RECRUITMENT_CHALLENGES.find((entry) => entry.id === id)?.prompt ?? null)
+      .map((id) => {
+        const prompt = RECRUITMENT_CHALLENGES.find((entry) => entry.id === id)?.prompt ?? null;
+        return prompt ? challengePrompt(id, prompt) : null;
+      })
       .filter((name): name is string => Boolean(name));
     collection.append(
       node(
         'h4',
         'profile-list-heading',
-        `Journal · ${data.discoveredTechnologies.length} technologies · ${data.discoveredFragments.length} fragments`,
+        t('profile.journalHeading', {
+          technologies: tp('plural.technologies', data.discoveredTechnologies.length),
+          fragments: tp('plural.fragments', data.discoveredFragments.length),
+        }),
       ),
     );
     const journal = document.createElement('div');
@@ -145,10 +165,10 @@ export class ProfileScreen {
       fragmentIds: data.discoveredFragments,
     });
     collection.appendChild(journal);
-    collection.append(node('h4', 'profile-list-heading', `Combinations · ${comboNames.length}`));
-    appendList(collection, comboNames, 'Collect related fragments to unlock combinations.');
-    collection.append(node('h4', 'profile-list-heading', `Interviews · ${challengeNames.length}`));
-    appendList(collection, challengeNames, 'Interview conversations will be recorded here.');
+    collection.append(node('h4', 'profile-list-heading', t('profile.combinations', { count: comboNames.length })));
+    appendList(collection, comboNames, t('profile.emptyCombinations'));
+    collection.append(node('h4', 'profile-list-heading', t('profile.interviews', { count: challengeNames.length })));
+    appendList(collection, challengeNames, t('profile.emptyInterviews'));
     columns.appendChild(collection);
     this.contentEl.appendChild(columns);
 

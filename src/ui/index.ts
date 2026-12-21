@@ -32,6 +32,8 @@ export interface UICallbacks {
   onContinueTransition: () => void;
   onTouchMode: (mode: TouchMode) => void;
   onPause: () => void;
+  /** Marquee bulb click: pin the attract-mode era. */
+  onSelectEra: (index: number) => void;
 }
 
 export interface UIBundle {
@@ -53,7 +55,11 @@ export interface UIBundle {
 export function createUI(root: HTMLElement, callbacks: UICallbacks, input: Input): UIBundle {
   return {
     hud: new HUD(root, callbacks.onPause),
-    mainMenu: new MainMenu(root, { onStart: callbacks.onStart, onProfile: callbacks.onProfile }),
+    mainMenu: new MainMenu(root, {
+      onStart: callbacks.onStart,
+      onProfile: callbacks.onProfile,
+      onSelectEra: callbacks.onSelectEra,
+    }),
     pause: new PauseOverlay(root, {
       onResume: callbacks.onResume,
       onRestart: callbacks.onRestart,

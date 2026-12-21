@@ -139,6 +139,11 @@ src/
 ├── levels/                     # content layer: level configs
 │   ├── Level.ts  level1998.ts  level2010.ts  level2026.ts  index.ts
 │
+├── i18n/                       # EN/UA dictionaries and content-copy lookups
+│   ├── index.ts                # locale state, t(), plural helper, persistence
+│   ├── en.ts  uk.ts            # UI chrome messages
+│   └── content.ts              # UA copy for levels, vacancies, endings, ranks, …
+│
 └── ui/                         # DOM overlay UI
     ├── dom.ts  index.ts        # helpers + UI bundle factory
     ├── MainMenu.ts             # attract-mode cabinet + application form
@@ -180,6 +185,27 @@ Everything gameplay-facing is data-driven. A selected role gently weights the co
 
 Milestones and ceilings are guarded by tests (content integrity, spawn spacing, reachability of fragments, offer bounds), so `npm test` will catch most content mistakes such as unknown ids or impossible placements.
 
+## Localization (EN / UA)
+
+The title screen has an `EN | UA` toggle. The choice is stored in
+`localStorage` under `candidate-rush.locale` (separate from the save file), and
+`html[lang]` follows it; switching reloads the page so every overlay is rebuilt
+in the new language. English is the default.
+
+- UI chrome lives in `src/i18n/en.ts` and `src/i18n/uk.ts`. English is the
+  source of truth; the Ukrainian table is typed against its keys, so a missing
+  key fails `npm run typecheck`.
+- Content copy (level titles, era labels, attract ads, vacancies, achievements,
+  challenges, endings, ranks and the career file) stays canonical English in
+  `src/content/` and is translated by id in `src/i18n/content.ts`. Unknown ids
+  fall back to English.
+- Ukrainian plural forms come from `Intl.PluralRules` through `tp()`.
+- Cyrillic subsets for IBM Plex Sans/Mono/Serif are committed in
+  `public/fonts`. Bowlby One SC is Latin-only, so UA headings use Plex Sans 700
+  while the wordmark keeps the arcade face.
+- Scores keep `en-US` digit grouping so numbers do not change width between
+  languages.
+
 ## Testing
 
 ```bash
@@ -189,6 +215,7 @@ npm run test:e2e:levels  # Only the per-era tests
 npm run test:e2e:1998  # Only the 1998 era (also :2010, :2026, :2030, :optional, :toast)
 npm run test:e2e:touch  # Phone project (touch-only cases)
 npm run test:e2e:keyboard  # Keyboard-first regression cases
+npm run test:e2e:i18n  # EN/UA toggle and layout-stability cases
 ```
 
 The Playwright suite in `e2e/` covers the attract-mode cabinet (including the
@@ -210,7 +237,7 @@ get an auto-detected on-screen pad with a manual **Auto / On / Off** toggle in
 the Pause overlay. The 960×540 canvas is letterboxed on phones while HTML UI
 is laid out in device pixels with 44px tap targets.
 
-118 unit tests cover:
+138 unit tests cover:
 
 - `collision.test.ts` — AABB overlap, insets, jump heights/airtime, jump cut.
 - `scoring.test.ts` — point categories, breakdown consistency, penalty floor at zero, tech mastery totals.
@@ -228,6 +255,7 @@ is laid out in device pixels with 44px tap targets.
 - `player.test.ts` — slower auto-run, ground/air steering, double jump, slide hitbox and stumble recovery.
 - `event.test.ts` — event penalty application, zero-score floor, horizontal-only trigger (jumping cannot avoid event obstacles).
 - `input.test.ts` — key code normalization, including left/right steering keys and the `event.key` fallback (`Escape` / `Esc`, arrows) when `event.code` is missing or unmapped.
+- `i18n.test.ts` — EN/UA catalog parity, placeholders, Ukrainian plurals, locale storage and UA coverage of every level, vacancy, achievement, challenge, ending, rank and career.
 
 A browser smoke pass verified the single dossier, the job-market briefing, visible fragment labels, challenge choices, journal access and the final knowledge summary. Full natural-play balance testing remains important.
 

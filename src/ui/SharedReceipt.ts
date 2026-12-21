@@ -4,6 +4,7 @@ import {
   type SharedReceipt,
 } from '../content/share';
 import { hideElement, isShown, showElement } from './dom';
+import { t, tp } from '../i18n';
 
 /** Read-only view for a result shared by another player via URL hash. */
 export class SharedReceiptOverlay {
@@ -15,14 +16,14 @@ export class SharedReceiptOverlay {
     this.el.className = 'overlay shared-receipt-overlay hidden';
     this.el.innerHTML = `
       <section class="overlay-card shared-receipt-card" role="dialog" aria-modal="true" aria-labelledby="shared-receipt-title">
-        <span class="shared-receipt-kicker">FORWARDED BY THE JOB MARKET</span>
+        <span class="shared-receipt-kicker">${t('receipt.kicker')}</span>
         <h2 id="shared-receipt-title"></h2>
         <p class="shared-receipt-reason"></p>
         <div class="shared-receipt-stats"></div>
         <p class="shared-receipt-text"></p>
         <div class="overlay-actions">
-          <button type="button" class="btn btn-primary shared-receipt-play">Run your own</button>
-          <button type="button" class="btn shared-receipt-copy">Copy text</button>
+          <button type="button" class="btn btn-primary shared-receipt-play">${t('receipt.runYourOwn')}</button>
+          <button type="button" class="btn shared-receipt-copy">${t('receipt.copyText')}</button>
         </div>
       </section>`;
     root.appendChild(this.el);
@@ -36,9 +37,9 @@ export class SharedReceiptOverlay {
       const button = event.currentTarget as HTMLButtonElement;
       try {
         await navigator.clipboard.writeText(receiptCopyText(this.receipt));
-        button.textContent = 'Copied';
+        button.textContent = t('receipt.copied');
       } catch {
-        button.textContent = 'Copy failed';
+        button.textContent = t('receipt.copyFailed');
       }
     });
   }
@@ -51,12 +52,15 @@ export class SharedReceiptOverlay {
     const stats = find<HTMLElement>('.shared-receipt-stats');
     stats.innerHTML = '';
     const rows: [string, string][] = [
-      ['Score / bar', `${receipt.score.toLocaleString('en-US')} / ${receipt.threshold.toLocaleString('en-US')}`],
-      ['Market moved', `${receipt.variance >= 0 ? '+' : ''}${receipt.variance}%`],
-      ['Absurdity index', `${Math.round(receipt.absurdity)}%`],
-      ['Dossier', receipt.rank],
-      ['Collected', `${receipt.technologies} technologies · ${receipt.fragments} fragments`],
-      ['Streak', `${receipt.streak} rejection${receipt.streak === 1 ? '' : 's'}`],
+      [t('receipt.scoreBar'), `${receipt.score.toLocaleString('en-US')} / ${receipt.threshold.toLocaleString('en-US')}`],
+      [t('receipt.marketMoved'), `${receipt.variance >= 0 ? '+' : ''}${receipt.variance}%`],
+      [t('receipt.absurdityIndex'), `${Math.round(receipt.absurdity)}%`],
+      [t('receipt.dossier'), receipt.rank],
+      [
+        t('receipt.collected'),
+        `${tp('plural.technologies', receipt.technologies)} · ${tp('plural.fragments', receipt.fragments)}`,
+      ],
+      [t('receipt.streak'), tp('plural.rejections', receipt.streak)],
     ];
     for (const [label, value] of rows) {
       const row = document.createElement('div');

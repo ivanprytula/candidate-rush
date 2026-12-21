@@ -2,16 +2,19 @@
 export interface DossierRank {
   title: string;
   nextTitle: string | null;
+  /** Stable ids so the UI can look up the translated title. */
+  id: string;
+  nextId: string | null;
   /** 0–1 progress toward the next title. */
   progress: number;
 }
 
 const RANKS = [
-  { min: 0, title: 'Applicant' },
-  { min: 50, title: 'Paper Candidate' },
-  { min: 120, title: 'Shortlisted (Allegedly)' },
-  { min: 210, title: 'Unreasonably Qualified' },
-  { min: 290, title: 'Verified Human (Temporarily)' },
+  { id: 'applicant', min: 0, title: 'Applicant' },
+  { id: 'paper-candidate', min: 50, title: 'Paper Candidate' },
+  { id: 'shortlisted', min: 120, title: 'Shortlisted (Allegedly)' },
+  { id: 'unreasonably-qualified', min: 210, title: 'Unreasonably Qualified' },
+  { id: 'verified-human', min: 290, title: 'Verified Human (Temporarily)' },
 ] as const;
 
 /** Technologies weigh more than fragments; achievements add a small bump. */
@@ -38,5 +41,11 @@ export function dossierRank(
   const progress = next
     ? Math.min(1, Math.max(0, (points - current.min) / (next.min - current.min)))
     : 1;
-  return { title: current.title, nextTitle: next?.title ?? null, progress };
+  return {
+    title: current.title,
+    nextTitle: next?.title ?? null,
+    id: current.id,
+    nextId: next?.id ?? null,
+    progress,
+  };
 }

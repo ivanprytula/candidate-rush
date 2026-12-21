@@ -10,6 +10,8 @@ export interface OfferResult {
   clearance: number;
   endingId: string;
   endingLabel: string;
+  /** Index into the ending's reason list, for localized copy lookup. */
+  reasonIndex: number;
   reason: string;
   /** Retained as optional metadata for older run-history records. */
   marketOverride?: boolean;
@@ -49,7 +51,11 @@ export function evaluateEnding(
   const clearance = threshold > 0 ? clamp(score / threshold, 0, 1) : 1;
   const endings = FINAL_ENDINGS.filter((ending) => ending.kind === (offered ? 'offer' : 'rejection'));
   const ending = endings[Math.min(endings.length - 1, Math.floor(rng() * endings.length))];
-  const reason = ending.reasons[Math.min(ending.reasons.length - 1, Math.floor(rng() * ending.reasons.length))];
+  const reasonIndex = Math.min(
+    ending.reasons.length - 1,
+    Math.floor(rng() * ending.reasons.length),
+  );
+  const reason = ending.reasons[reasonIndex];
 
   return {
     offered: ending.kind === 'offer',
@@ -57,6 +63,7 @@ export function evaluateEnding(
     clearance,
     endingId: ending.id,
     endingLabel: ending.label,
+    reasonIndex,
     reason,
   };
 }

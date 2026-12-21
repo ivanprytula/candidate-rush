@@ -37,6 +37,19 @@ import { collectibleMaxPoints, ScoringSystem } from '../systems/ScoringSystem';
 import { SpawnSystem } from '../systems/SpawnSystem';
 import { generateVacancy, type Vacancy } from '../systems/VacancySystem';
 import { createUI, type ToastInput, type TouchMode, type UIBundle } from '../ui';
+import { t } from '../i18n';
+import {
+  achievementName,
+  careerName,
+  challengeOptionResponse,
+  difficultyName,
+  endingLabel,
+  endingReason,
+  eraLabel,
+  localizedChallenge,
+  powerUpName,
+  rankTitle,
+} from '../i18n/content';
 import { Camera } from './Camera';
 import { aabbOverlap, clamp } from './Collision';
 import { GameLoop } from './GameLoop';
@@ -103,6 +116,9 @@ export class Game {
   private readonly player = new Player(CONFIG.player.screenX);
 
   private state: GameState = 'MENU';
+  /** Attract-mode era, advanced automatically but also selectable from the marquee bulbs. */
+  private attractEraIndex = 0;
+  private attractEraElapsed = 0;
   private profile: CareerProfile | null = null;
   private levelIndex = 0;
   private level: LevelConfig = LEVELS[0];
@@ -189,6 +205,7 @@ export class Game {
         this.ui.pause.setTouchMode(mode);
       },
       onPause: () => this.pause(),
+      onSelectEra: (index: number) => this.selectAttractEra(index),
     }, this.input);
     this.loop = new GameLoop(
       CONFIG.fixedDt,
@@ -343,13 +360,13 @@ export class Game {
     const palette = getPalette(level.palette);
     this.ui.hud.setLevel({
       eraId: level.id,
-      eraLabel: level.eraLabel,
+      eraLabel: eraLabel(level),
       accent: palette.accent,
       accentSecondary: palette.accentSecondary,
       levelNumber: this.levelIndex + 1,
       levelCount: this.activeLevels.length,
       milestoneFractions: level.milestones.map((m) => m.x / level.length),
-      difficultyName: getDifficulty(this.difficultyId).name,
+      difficultyName: difficultyName(this.difficultyId, getDifficulty(this.difficultyId).name),
     });
     this.ui.hud.show();
     this.setState('PLAYING');
@@ -368,8 +385,8 @@ export class Game {
     this.setState('LEVEL_TRANSITION');
     this.ui.hud.hide();
     this.ui.transition.show({
-      clearedEra: cleared.eraLabel,
-      nextEra: next.eraLabel,
+      clearedEra: eraLabel(cleared),
+      nextEra: eraLabel(next),
       score: this.scoring.total,
     });
   }
@@ -644,7 +661,10 @@ export class Game {
             },
             this.store,
           )
-          .map((id) => ACHIEVEMENTS.find((achievement) => achievement.id === id)?.name ?? id)
+          .map((id) => {
+            const name = ACHIEVEMENTS.find((achievement) => achievement.id === id)?.name ?? id;
+            return achievementName(id, name);
+          })
       : [];
     const rank = dossierRank(
       this.store.discoveredTechnologies.length,
@@ -652,11 +672,16 @@ export class Game {
       this.store.unlockedAchievements.length,
     );
     this.rankTitle = rank.title;
+    const shownRank = rankTitle(rank.id, rank.title);
+    const shownDifficulty = difficultyName(difficulty.id, difficulty.name);
+    const shownEnding = endingLabel(offer.endingId, offer.endingLabel);
+    const shownReason = endingReason(offer.endingId, offer.reasonIndex, offer.reason);
+    const shownOffer = { ...offer, endingLabel: shownEnding, reason: shownReason };
     const frankenstack = frankenstackTitle([...this.collectedSkills]);
     this.lastReceipt = {
       v: 1,
-      ending: offer.endingLabel,
-      reason: offer.reason,
+      ending: shownEnding,
+      reason: shownReason,
       offered: offer.offered,
       score: this.scoring.total,
       threshold: offer.threshold,
@@ -667,23 +692,23 @@ export class Game {
       absurdity: Math.min(100, Math.max(0, this.hiddenAbsurdity * 5)),
       technologies: this.collectedSkills.size,
       fragments: this.collectedFragments.size,
-      rank: rank.title,
-      difficulty: difficulty.name,
+      rank: shownRank,
+      difficulty: shownDifficulty,
       streak: this.store.consecutiveRejections,
     };
     this.ui.gameOver.show({
-      careerName: career.name,
-      difficultyName: difficulty.name,
+      careerName: careerName(career.id, career.name),
+      difficultyName: shownDifficulty,
       newlyUnlockedAchievements,
       score: this.scoring.total,
       maxScore: this.maxScoreTotal,
       lootScore: this.lootScoreTotal,
       absurdity: this.lastReceipt.absurdity,
-      rank: rank.title,
+      rank: shownRank,
       frankenstack,
       streak: this.store.consecutiveRejections,
       breakdown,
-      offer,
+      offer: shownOffer,
       knowledge: {
         technologyIds: [...this.collectedSkills],
         fragmentIds: [...this.collectedFragments],
@@ -706,11 +731,14 @@ export class Game {
     this.elapsed += dt;
     switch (this.state) {
       case 'MENU':
+        this.updateAttract(dt);
         break;
       case 'VACANCY_BRIEFING':
         this.updateVacancyBriefing();
         break;
       case 'PROFILE':
+        if (this.profileReturnState === 'MENU') this.updateAttract(dt);
+        break;
       case 'KNOWLEDGE_JOURNAL':
         break;
       case 'PLAYING':
@@ -760,7 +788,7 @@ export class Game {
     for (const type of this.powerUpSystem.collect(this.powerUps, playerBox)) {
       this.emitToast({
         kind: 'bonus',
-        title: `${POWER_UPS[type].name} activated`,
+        title: t('toast.activated', { name: powerUpName(type, POWER_UPS[type].name) }),
         text: POWER_UPS[type].description,
       });
     }
@@ -780,7 +808,7 @@ export class Game {
       this.scoring.add('milestone');
       this.emitToast({
         kind: 'milestone',
-        title: `Milestone: ${milestone.label}`,
+        title: t('toast.milestone', { label: milestone.label }),
         points: CONFIG.scoring.milestone,
       });
     }
@@ -793,8 +821,8 @@ export class Game {
         if (this.powerUpSystem.consumeReferral()) {
           this.emitToast({
             kind: 'bonus',
-            title: 'Referral used',
-            text: 'A contact got you past this obstacle. Networking works, apparently.',
+            title: t('toast.referralUsed'),
+            text: t('toast.referralText'),
           });
           continue;
         }
@@ -832,7 +860,7 @@ export class Game {
         this.store.recordDiscovery('combination', combo.combination.id);
         this.emitToast({
           kind: 'bonus',
-          title: `${combo.combination.name} unlocked`,
+          title: t('toast.unlocked', { name: combo.combination.name }),
           text: combo.combination.mnemonic,
           points: combo.points,
         });
@@ -840,8 +868,8 @@ export class Game {
       if (pickup.completedCollectible) {
         this.emitToast({
           kind: 'bonus',
-          title: `Special bonus — ${pickup.completedCollectible} mastered`,
-          text: 'Complete fragment set',
+          title: t('toast.specialBonus', { name: pickup.completedCollectible }),
+          text: t('toast.completeSet'),
           points: CONFIG.scoring.specialBonus,
         });
       }
@@ -860,8 +888,8 @@ export class Game {
         obstacle.consumed = true;
         this.emitToast({
           kind: 'bonus',
-          title: 'Referral used',
-          text: 'A contact got you past this obstacle. Networking works, apparently.',
+          title: t('toast.referralUsed'),
+          text: t('toast.referralText'),
         });
         continue;
       }
@@ -871,16 +899,16 @@ export class Game {
       if (this.powerUpSystem.consumeReferral()) {
         this.emitToast({
           kind: 'bonus',
-          title: 'Referral used',
-          text: 'A contact got you past this obstacle. Networking works, apparently.',
+          title: t('toast.referralUsed'),
+          text: t('toast.referralText'),
         });
         continue;
       }
       if (this.powerUpSystem.consumeSeniority()) {
         this.emitToast({
           kind: 'bonus',
-          title: 'Seniority absorbed the hit',
-          text: 'The collision was handled by someone more junior.',
+          title: t('toast.seniorityHit'),
+          text: t('toast.seniorityText'),
         });
         continue;
       }
@@ -889,8 +917,8 @@ export class Game {
       this.player.startSlowdown(CONFIG.stumble.slowDurationSeconds);
       this.emitToast({
         kind: 'penalty',
-        title: 'Stumble',
-        text: 'You clipped an obstacle. Slowed while you recover.',
+        title: t('toast.stumble'),
+        text: t('toast.stumbleText'),
         points: -applied,
       });
     }
@@ -906,7 +934,7 @@ export class Game {
     const points = this.scoring.addTechnology(c.def);
     this.emitToast({
       kind: 'tech',
-      title: `${c.def.name} collected`,
+      title: t('toast.collected', { name: c.def.name }),
       text: c.def.mnemonic,
       points,
     });
@@ -917,7 +945,7 @@ export class Game {
     this.activeChallenge = challenge;
     this.setState('CHALLENGE');
     this.ui.challenge.show(
-      challenge.def,
+      localizedChallenge(challenge.def),
       (answer) => this.answerChallenge(answer),
       () => this.finishChallenge(),
       () => this.finishChallenge(),
@@ -937,7 +965,7 @@ export class Game {
         : -this.scoring.addPenalty(-result.points);
     return {
       points,
-      response: result.response,
+      response: challengeOptionResponse(challenge.id, answer, result.response),
     };
   }
 
@@ -987,6 +1015,22 @@ export class Game {
     else this.replay();
   }
 
+  /** Advance the attract-mode era on a timer; manual picks restart the dwell. */
+  private updateAttract(dt: number): void {
+    this.attractEraElapsed += dt;
+    if (this.attractEraElapsed < CONFIG.attract.eraSeconds) return;
+    this.attractEraElapsed = 0;
+    this.attractEraIndex = (this.attractEraIndex + 1) % LEVELS.length;
+  }
+
+  /** Marquee bulb click: pin an era now, then let the cycle resume from it. */
+  private selectAttractEra(index: number): void {
+    if (!Number.isInteger(index) || index < 0 || index >= LEVELS.length) return;
+    this.attractEraIndex = index;
+    this.attractEraElapsed = 0;
+    this.ui.mainMenu.setEra(index);
+  }
+
   // ── Rendering ────────────────────────────────────────────────────────
 
   private render(): void {
@@ -1028,8 +1072,9 @@ export class Game {
   }
 
   private renderAttract(): void {
-    // The title cabinet cycles through the three eras behind the marquee.
-    const eraIndex = Math.floor(this.elapsed / 9) % LEVELS.length;
+    // The title cabinet cycles through the eras behind the marquee; the
+    // marquee bulbs can also pin one manually.
+    const eraIndex = this.attractEraIndex;
     const level = LEVELS[eraIndex];
     this.ui.mainMenu.setEra(eraIndex);
     const drift = this.elapsed * 34;

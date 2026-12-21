@@ -1,4 +1,5 @@
 import { blurActive, hideElement, isShown, showElement } from './dom';
+import { t } from '../i18n';
 
 export interface TransitionInfo {
   clearedEra: string;
@@ -25,11 +26,11 @@ export class LevelTransition {
       <div class="overlay-card transition-card" role="status">
         <h2 class="tr-title"></h2>
         <p class="transition-sub"></p>
-        <div class="transition-score">Score so far: <b class="tr-score">0</b></div>
+        <div class="transition-score">${t('transition.scoreSoFar')} <b class="tr-score">0</b></div>
         <div class="transition-next"></div>
-        <div class="transition-hint">Press <kbd>SPACE</kbd> or <kbd>ENTER</kbd> when you are ready</div>
+        <div class="transition-hint">${t('transition.hint', { space: '<kbd>SPACE</kbd>', enter: '<kbd>ENTER</kbd>' })}</div>
         <div class="overlay-actions">
-          <button type="button" class="btn btn-primary tr-continue">Continue</button>
+          <button type="button" class="btn btn-primary tr-continue">${t('transition.continue')}</button>
         </div>
       </div>`;
     root.appendChild(this.el);
@@ -47,9 +48,9 @@ export class LevelTransition {
     const clearedName = info.clearedEra.split('—')[0].trim();
     const nextName = info.nextEra.split('—')[0].trim();
     this.nextEl.innerHTML = `${clearedName} <span class="arrow">&rarr;</span> ${nextName}`;
-    this.subEl.textContent = `${info.clearedEra} survived.`;
+    this.subEl.textContent = t('transition.survived', { era: info.clearedEra });
     this.scoreEl.textContent = info.score.toLocaleString('en-US');
-    this.nextLabelEl.innerHTML = `Next up: <b>${info.nextEra}</b>`;
+    this.nextLabelEl.innerHTML = t('transition.nextUp', { era: `<b>${info.nextEra}</b>` });
 
     showElement(this.el);
     // Match the other overlays: keyboard focus lands on the primary action.

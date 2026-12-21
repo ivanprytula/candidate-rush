@@ -1,4 +1,5 @@
 import type { Action, Input } from '../game/Input';
+import { t } from '../i18n';
 
 export type TouchMode = 'auto' | 'on' | 'off';
 
@@ -50,19 +51,33 @@ export class TouchControls {
   ) {
     this.el = document.createElement('div');
     this.el.className = 'touch-controls hidden';
-    this.el.setAttribute('aria-label', 'On-screen game controls');
+    this.el.setAttribute('aria-label', t('touch.padLabel'));
+    const label = (button: PadButton): string =>
+      button.action === 'left'
+        ? t('touch.moveLeft')
+        : button.action === 'right'
+          ? t('touch.moveRight')
+          : button.action === 'duck'
+            ? t('touch.slide')
+            : t('touch.jump');
+    const glyph = (button: PadButton): string =>
+      button.action === 'duck'
+        ? t('touch.slideGlyph')
+        : button.action === 'jump'
+          ? t('touch.jumpGlyph')
+          : button.glyph;
     this.el.innerHTML = `
       <div class="touch-pad touch-pad-move">
         ${BUTTONS.filter((b) => b.action === 'left' || b.action === 'right')
           .map(
-            (b) => `<button type="button" tabindex="-1" class="touch-btn ${b.className}" aria-label="${b.label}">${b.glyph}</button>`,
+            (b) => `<button type="button" tabindex="-1" class="touch-btn ${b.className}" aria-label="${label(b)}">${glyph(b)}</button>`,
           )
           .join('')}
       </div>
       <div class="touch-pad touch-pad-action">
         ${BUTTONS.filter((b) => b.action === 'duck' || b.action === 'jump')
           .map(
-            (b) => `<button type="button" tabindex="-1" class="touch-btn ${b.className}" aria-label="${b.label}">${b.glyph}</button>`,
+            (b) => `<button type="button" tabindex="-1" class="touch-btn ${b.className}" aria-label="${label(b)}">${glyph(b)}</button>`,
           )
           .join('')}
       </div>`;

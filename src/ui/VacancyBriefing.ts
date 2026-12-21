@@ -1,5 +1,7 @@
 import type { Vacancy } from '../systems/VacancySystem';
 import { blurActive, hideElement, isShown, showElement } from './dom';
+import { t } from '../i18n';
+import { vacancyRequirement, vacancySeniority, vacancyTitle } from '../i18n/content';
 
 /** Brief satirical job-market context; it never tells the player what to collect. */
 export class VacancyBriefing {
@@ -17,9 +19,9 @@ export class VacancyBriefing {
         <h2 class="vacancy-title" id="vacancy-title"></h2>
         <p class="vacancy-company"></p>
         <p class="vacancy-absurd"></p>
-        <p class="vacancy-note">Same developer, same dossier. The posting changes; the market does not.</p>
+        <p class="vacancy-note">${t('vacancy.note')}</p>
         <div class="overlay-actions">
-          <button type="button" class="btn btn-primary vacancy-continue">Start running <span class="key">ENTER</span></button>
+          <button type="button" class="btn btn-primary vacancy-continue">${t('vacancy.start')} <span class="key">ENTER</span></button>
         </div>
       </section>`;
     root.appendChild(this.el);
@@ -32,9 +34,11 @@ export class VacancyBriefing {
   }
 
   show(vacancy: Vacancy): void {
-    this.titleEl.textContent = vacancy.title;
-    this.companyEl.textContent = `${vacancy.company} · ${vacancy.seniority}`;
-    this.absurdEl.textContent = `One small requirement: “${vacancy.absurdRequirement}”`;
+    this.titleEl.textContent = vacancyTitle(vacancy);
+    this.companyEl.textContent = `${vacancy.company} · ${vacancySeniority(vacancy.seniority)}`;
+    this.absurdEl.textContent = t('vacancy.oneRequirement', {
+      requirement: vacancyRequirement(vacancy.templateId, vacancy.absurdRequirement),
+    });
     showElement(this.el);
     this.continueBtn.focus({ preventScroll: true });
   }

@@ -1,5 +1,6 @@
 import type { RecruitmentChallengeDef } from '../content/challenges';
 import { hideElement, isShown, showElement } from './dom';
+import { t } from '../i18n';
 
 export interface ChallengeOutcome {
   points: number;
@@ -25,14 +26,14 @@ export class ChallengeOverlay {
     this.el.className = 'overlay challenge-overlay hidden';
     this.el.innerHTML = `
       <section class="overlay-card challenge-card" role="dialog" aria-modal="true" aria-labelledby="challenge-title">
-        <h2 id="challenge-title">A question with consequences</h2>
+        <h2 id="challenge-title">${t('challenge.heading')}</h2>
         <p class="challenge-prompt"></p>
-        <p class="challenge-note">No technically right answer. There may be consequences.</p>
+        <p class="challenge-note">${t('challenge.note')}</p>
         <div class="challenge-options"></div>
         <div class="challenge-feedback" aria-live="polite"></div>
         <div class="overlay-actions challenge-actions">
-          <button type="button" class="btn challenge-skip">Decline to answer</button>
-          <button type="button" class="btn btn-primary challenge-continue hidden">Continue</button>
+          <button type="button" class="btn challenge-skip">${t('challenge.decline')}</button>
+          <button type="button" class="btn btn-primary challenge-continue hidden">${t('challenge.continue')}</button>
         </div>
       </section>`;
     root.appendChild(this.el);
@@ -93,10 +94,10 @@ export class ChallengeOverlay {
     this.feedbackEl.classList.add('is-outcome');
     const points =
       outcome.points > 0
-        ? `+${outcome.points} points`
+        ? t('challenge.pointsPositive', { points: outcome.points })
         : outcome.points < 0
-          ? `${outcome.points} points`
-          : 'No points';
+          ? t('challenge.pointsNegative', { points: outcome.points })
+          : t('challenge.pointsNone');
     this.feedbackEl.textContent = `${points}. ${outcome.response}`;
     this.continueBtn.classList.remove('hidden');
     this.continueBtn.focus({ preventScroll: true });

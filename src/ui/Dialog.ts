@@ -1,4 +1,5 @@
 import { blurActive, hideElement, isShown, showElement } from './dom';
+import { t } from '../i18n';
 
 export interface DialogEvent {
   title: string;
@@ -25,7 +26,7 @@ export class Dialog {
         <p class="dialog-text"></p>
         <div class="dialog-effect"></div>
         <div class="dialog-actions">
-          <button type="button" class="btn btn-primary dialog-continue">Continue <span class="key">SPACE</span></button>
+          <button type="button" class="btn btn-primary dialog-continue">${t('dialog.continue')} <span class="key">SPACE</span></button>
         </div>
       </div>`;
     root.appendChild(this.el);
@@ -42,10 +43,10 @@ export class Dialog {
     this.titleEl.textContent = event.title;
     this.textEl.textContent = event.text;
     if (event.appliedPenalty > 0) {
-      this.effectEl.textContent = `-${event.appliedPenalty} points`;
+      this.effectEl.textContent = t('dialog.penalty', { points: event.appliedPenalty });
       this.effectEl.classList.remove('no-loss');
     } else {
-      this.effectEl.textContent = 'No points left to lose.';
+      this.effectEl.textContent = t('dialog.noLoss');
       this.effectEl.classList.add('no-loss');
     }
     showElement(this.el);

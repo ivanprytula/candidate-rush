@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { openApplication } from './helpers';
+import { LEVELS } from '../src/levels';
 
 test.describe('title cabinet', () => {
   test('shows attract mode without a moving footer line', async ({ page }) => {
@@ -29,6 +30,25 @@ test.describe('title cabinet', () => {
     expect(backingStore.width).toBeGreaterThanOrEqual(960);
     expect(backingStore.width).toBeLessThanOrEqual(1920);
     expect(backingStore.width).toBeLessThanOrEqual(Math.ceil(backingStore.displayedPixels));
+  });
+});
+
+test('clicking an era bulb pins that era and restarts the attract cycle', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.era-bulb.active')).toHaveAttribute('data-era', '1998');
+
+  await page.locator('.era-bulb[data-era="2010"]').click();
+  await expect(page.locator('.era-bulb[data-era="2010"]')).toHaveClass(/active/);
+  await expect(page.locator('.era-bulb[data-era="2010"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.era-bulb[data-era="1998"]')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.billboard-line')).toHaveText(LEVELS[1].attractAd.line);
+
+  // The automatic cycle resumes from the pinned era after a full dwell.
+  await page.evaluate(() => {
+    (window as any).__careerSurvival.attractEraElapsed = 8.95;
+  });
+  await expect(page.locator('.era-bulb[data-era="2026"]')).toHaveClass(/active/, {
+    timeout: 3000,
   });
 });
 

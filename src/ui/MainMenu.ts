@@ -6,6 +6,17 @@ import { dossierRank } from '../content/ranks';
 import { DIFFICULTIES, getDifficulty, type DifficultyId } from '../content/difficulties';
 import { collectibleIconUrl } from '../render/logos';
 import { blurActive, hideElement, isShown, showElement } from './dom';
+import { getLocale, otherLocale, setLocale, t, writeLocale } from '../i18n';
+import {
+  attractAd,
+  careerMarketRead,
+  careerName,
+  careerTagline,
+  difficultyDescription,
+  difficultyName,
+  levelTitle,
+  rankTitle,
+} from '../i18n/content';
 import './menu.css';
 
 export interface MenuSaveView {
@@ -18,6 +29,8 @@ export interface MenuSaveView {
 export interface MainMenuCallbacks {
   onStart: (difficultyId: DifficultyId) => void;
   onProfile: () => void;
+  /** Pin the attract-mode era from the marquee bulbs. */
+  onSelectEra: (index: number) => void;
 }
 
 type MenuView = 'title' | 'apply';
@@ -81,8 +94,9 @@ export class MainMenu {
 
     this.el.querySelectorAll('.era-bulb').forEach((bulb, i) => {
       bulb.classList.toggle('active', i === index);
+      bulb.setAttribute('aria-pressed', String(i === index));
     });
-    const ad = LEVELS[index]?.attractAd;
+    const ad = LEVELS[index] ? attractAd(LEVELS[index]) : undefined;
     if (!ad) return;
     const kicker = this.el.querySelector('.billboard-kicker');
     const line = this.el.querySelector('.billboard-line');
@@ -119,56 +133,61 @@ export class MainMenu {
 
   private titleMarkup(): string {
     const eraIndex = Math.max(0, this.eraIndex);
-    const ad = (LEVELS[eraIndex] ?? LEVELS[0]).attractAd;
+    const ad = attractAd(LEVELS[eraIndex] ?? LEVELS[0]);
     const bulbs = LEVELS.map(
       (level, index) => `
         ${index > 0 ? '<span class="bulb-rail" aria-hidden="true"></span>' : ''}
-        <span class="era-bulb${index === eraIndex ? ' active' : ''}" data-era="${level.id}" style="--bulb:${getPalette(level.palette).accent}">
-          <i aria-hidden="true"></i><b>${level.id}</b><small>${level.title.toUpperCase()}</small>
-        </span>`,
+        <button type="button" class="era-bulb${index === eraIndex ? ' active' : ''}" data-era="${level.id}" data-era-index="${index}" aria-pressed="${index === eraIndex}" aria-label="${t('title.switchEra', { era: `${level.id} ${levelTitle(level)}` })}" style="--bulb:${getPalette(level.palette).accent}">
+          <i aria-hidden="true"></i><b>${level.id}</b><small>${levelTitle(level).toUpperCase()}</small>
+        </button>`,
     ).join('');
+    const locale = getLocale();
     return `
       <div class="cabinet">
         <header class="cabinet-marquee">
           <div class="marquee-brand">
             <div class="marquee-logo"><span>CANDIDATE</span><strong>RUSH</strong></div>
-            <span class="marquee-edition">THE JOB-HUNT ARCADE</span>
+            <span class="marquee-edition">${t('title.edition')}</span>
           </div>
-          <div class="era-bulbs" aria-label="Eras: ${LEVELS.map((level) => level.id).join(', ')}">
+          <div class="era-bulbs" role="group" aria-label="${t('title.erasLabel', { eras: LEVELS.map((level) => level.id).join(', ') })}">
             ${bulbs}
           </div>
         </header>
         <div class="cabinet-screen title-screen">
           <div class="screen-effects" aria-hidden="true"></div>
-          <p class="attract-prompt" aria-hidden="true"><span>▶</span> INSERT COIN · PRESS ENTER</p>
-          <aside class="attract-billboard" aria-label="Job advertisement">
+          <p class="attract-prompt" aria-hidden="true"><span>▶</span> ${t('title.insertCoin')}</p>
+          <aside class="attract-billboard" aria-label="${t('title.billboardLabel')}">
             <span class="billboard-kicker">${ad.kicker}</span>
             <p class="billboard-line">${ad.line}</p>
             <p class="billboard-fine">${ad.fine}</p>
-            <span class="billboard-phone">CALL 1-800-UNPAID</span>
+            <span class="billboard-phone">${t('title.billboardPhone')}</span>
           </aside>
-          <section class="menu-help hidden" aria-label="How to play">
+          <section class="menu-help hidden" aria-label="${t('title.helpTitle')}">
             <header class="menu-help-head">
-              <h2>HOW TO PLAY</h2>
-              <button type="button" class="btn menu-help-close">CLOSE</button>
+              <h2>${t('title.helpTitle')}</h2>
+              <button type="button" class="btn menu-help-close">${t('title.helpClose')}</button>
             </header>
             <dl class="menu-help-list">
-              <div><dt><kbd>SPACE</kbd> / <kbd>W</kbd></dt><dd>Jump. Twice, if the market allows.</dd></div>
-              <div><dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>Steer through the recruitment hazards.</dd></div>
-              <div><dt><kbd>S</kbd></dt><dd>Slide under the paperwork.</dd></div>
-              <div><dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>Answer interview challenges.</dd></div>
-              <div><dt><kbd>ESC</kbd></dt><dd>Pause, or decline a challenge.</dd></div>
+              <div><dt><kbd>SPACE</kbd> / <kbd>W</kbd></dt><dd>${t('title.helpJump')}</dd></div>
+              <div><dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>${t('title.helpSteer')}</dd></div>
+              <div><dt><kbd>S</kbd></dt><dd>${t('title.helpSlide')}</dd></div>
+              <div><dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>${t('title.helpAnswer')}</dd></div>
+              <div><dt><kbd>ESC</kbd></dt><dd>${t('title.helpPause')}</dd></div>
             </dl>
-            <p class="menu-help-note">Collect hard and soft skills. The offer bar moves after you run.</p>
+            <p class="menu-help-note">${t('title.helpNote')}</p>
           </section>
         </div>
         <footer class="cabinet-deck title-deck">
           <div class="deck-actions">
-            <button type="button" class="btn btn-primary title-start">APPLY NOW <span class="key">ENTER</span></button>
-            <button type="button" class="btn title-secondary menu-profile-btn">PLAYER RECORD</button>
-            <button type="button" class="btn title-secondary menu-help-btn" aria-expanded="false">HOW TO PLAY</button>
+            <button type="button" class="btn btn-primary title-start">${t('title.applyNow')} <span class="key">ENTER</span></button>
+            <button type="button" class="btn title-secondary menu-profile-btn">${t('title.playerRecord')}</button>
+            <button type="button" class="btn title-secondary menu-help-btn" aria-expanded="false">${t('title.howToPlay')}</button>
+            <div class="locale-toggle" role="group" aria-label="${t('title.language')}">
+              <button type="button" class="locale-btn" data-locale="en" aria-pressed="${locale === 'en'}">EN</button>
+              <button type="button" class="locale-btn" data-locale="uk" aria-pressed="${locale === 'uk'}">UA</button>
+            </div>
           </div>
-          <span class="cabinet-credit">UNDERSTAFFED SOFTWARE · EST. 1998</span>
+          <span class="cabinet-credit">${t('title.credit')}</span>
         </footer>
       </div>`;
   }
@@ -185,6 +204,25 @@ export class MainMenu {
     });
     this.el.querySelector<HTMLButtonElement>('.menu-help-close')?.addEventListener('click', () => {
       this.toggleHelp(false);
+    });
+    this.el.querySelectorAll<HTMLButtonElement>('.era-bulb').forEach((button) => {
+      button.addEventListener('click', () => {
+        const index = Number(button.dataset.eraIndex);
+        if (!Number.isInteger(index)) return;
+        this.setEra(index);
+        this.callbacks.onSelectEra(index);
+      });
+    });
+    this.el.querySelectorAll<HTMLButtonElement>('.locale-btn').forEach((button) => {
+      button.addEventListener('click', () => {
+        const next = button.dataset.locale === 'uk' ? 'uk' : 'en';
+        if (next === getLocale()) return;
+        writeLocale(next);
+        setLocale(next);
+        // Every overlay was built in the previous locale; a reload is the
+        // smallest reliable way to re-render the whole cabinet.
+        window.location.reload();
+      });
     });
   }
 
@@ -206,19 +244,19 @@ export class MainMenu {
     return `
       <div class="cabinet">
         <header class="cabinet-marquee apply-marquee">
-          <button type="button" class="btn marquee-back">◀ TITLE</button>
+          <button type="button" class="btn marquee-back">◀ ${t('apply.back')}</button>
           <div class="marquee-title">
-            <span class="marquee-kicker">FORM CS-2026 · ONE APPLICANT</span>
-            <h1>APPLICATION FORM</h1>
+            <span class="marquee-kicker">${t('apply.kicker')}</span>
+            <h1>${t('apply.heading')}</h1>
           </div>
-          <div class="marquee-meta"><span>MARKET</span><b>${difficulty.name.toUpperCase()}</b></div>
+          <div class="marquee-meta"><span>${t('apply.market')}</span><b>${difficultyName(difficulty.id, difficulty.name).toUpperCase()}</b></div>
         </header>
         <div class="cabinet-screen apply-screen single-applicant">
-          <section class="career-detail" id="career-detail" aria-label="Applicant file"></section>
+          <section class="career-detail" id="career-detail" aria-label="${t('apply.file')}"></section>
         </div>
         <footer class="cabinet-deck apply-deck">
-          <p class="deck-status">The final decision is still the market’s. The bar moves every run.</p>
-          <button type="button" class="btn btn-primary start-btn">SUBMIT APPLICATION</button>
+          <p class="deck-status">${t('apply.status')}</p>
+          <button type="button" class="btn btn-primary start-btn">${t('apply.submit')}</button>
         </footer>
       </div>`;
   }
@@ -242,6 +280,8 @@ export class MainMenu {
       this.save.discoveredFragments.length,
       this.save.unlockedAchievements.length,
     );
+    const rankName = rankTitle(rank.id, rank.title);
+    const nextRankName = rank.nextId ? rankTitle(rank.nextId, rank.nextTitle ?? '') : null;
     const chips = CAREER.contextCollectibles
       .slice(0, 8)
       .map((id) => {
@@ -254,8 +294,8 @@ export class MainMenu {
 
     this.detailEl.innerHTML = `
       <div class="detail-fileline">
-        <span>APPLICANT FILE <b>CS-2026-01</b></span>
-        <span class="detail-rank">${rank.title}</span>
+        <span>${t('apply.file')} <b>CS-2026-01</b></span>
+        <span class="detail-rank">${rankName}</span>
       </div>
       <div class="detail-identity">
         <div class="candidate-portrait" aria-hidden="true">
@@ -272,36 +312,36 @@ export class MainMenu {
             <path d="M38 131l-12 12 13 5 12-13m59-5 13 13-13 5-12-13" fill="#e8dfc7" stroke="#182521" stroke-width="4"/>
             <path d="M24 147h25m62 0h25" stroke="#bd513f" stroke-width="5"/>
           </svg>
-          <span>RUNNER 01</span>
+          <span>${t('apply.runner')}</span>
         </div>
         <div class="detail-head">
-          <h2>${CAREER.name}</h2>
-          <p class="detail-tag">${CAREER.tagline}</p>
-          <p class="detail-market">${CAREER.marketRead}</p>
-          <div class="rank-track" role="img" aria-label="${rank.nextTitle ? `Next rank: ${rank.nextTitle}, ${pct}%` : 'Highest rank reached'}"><i style="width:${pct}%"></i></div>
-          <p class="rank-note">${rank.nextTitle ? `Next: ${rank.nextTitle} · ${pct}%` : 'Nothing left to prove. Still no offer.'}</p>
+          <h2>${careerName(CAREER.id, CAREER.name)}</h2>
+          <p class="detail-tag">${careerTagline(CAREER.id, CAREER.tagline)}</p>
+          <p class="detail-market">${careerMarketRead(CAREER.id, CAREER.marketRead)}</p>
+          <div class="rank-track" role="img" aria-label="${nextRankName ? t('apply.nextRank', { rank: nextRankName, pct }) : t('apply.highestRank')}"><i style="width:${pct}%"></i></div>
+          <p class="rank-note">${nextRankName ? t('apply.next', { rank: nextRankName, pct }) : t('apply.nothingLeft')}</p>
         </div>
       </div>
       <div class="detail-chips">
-        <span class="detail-section-label">STARTER KIT · HARD AND SOFT SKILLS</span>
+        <span class="detail-section-label">${t('apply.starterKit')}</span>
         <ul>${chips}</ul>
       </div>
       <fieldset class="detail-config">
-        <legend class="detail-section-label">MARKET CONDITIONS</legend>
+        <legend class="detail-section-label">${t('apply.marketConditions')}</legend>
         <div class="difficulty-stamps">
           ${DIFFICULTIES.map(
             (d) => `
             <label class="difficulty-stamp">
               <input type="radio" name="difficulty" value="${d.id}" ${d.id === this.selectedDifficultyId ? 'checked' : ''}>
-              <span>${d.name}</span>
+              <span>${difficultyName(d.id, d.name)}</span>
             </label>`,
           ).join('')}
         </div>
-        <p class="difficulty-hint">${difficulty.description}</p>
+        <p class="difficulty-hint">${difficultyDescription(difficulty.id, difficulty.description)}</p>
       </fieldset>
       <div class="detail-foot">
         <span class="detail-barcode" aria-hidden="true"></span>
-        <span class="detail-disclaimer">NO BUILD CHECKS · NO GUARANTEED OFFER</span>
+        <span class="detail-disclaimer">${t('apply.disclaimer')}</span>
       </div>`;
 
     this.detailEl.querySelectorAll<HTMLInputElement>('input[name="difficulty"]').forEach((radio) => {
@@ -309,9 +349,9 @@ export class MainMenu {
         this.selectedDifficultyId = getDifficulty(radio.value).id;
         const next = getDifficulty(this.selectedDifficultyId);
         const hint = this.detailEl?.querySelector<HTMLElement>('.difficulty-hint');
-        if (hint) hint.textContent = next.description;
+        if (hint) hint.textContent = difficultyDescription(next.id, next.description);
         const meta = this.el.querySelector<HTMLElement>('.marquee-meta b');
-        if (meta) meta.textContent = next.name.toUpperCase();
+        if (meta) meta.textContent = difficultyName(next.id, next.name).toUpperCase();
       });
     });
   }
