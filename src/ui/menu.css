@@ -375,10 +375,24 @@
 }
 
 .cabinet-credit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   color: #8f947f;
   font: 600 7px var(--mono);
   letter-spacing: 0.08em;
   white-space: nowrap;
+}
+
+.cabinet-credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.cabinet-credit a:hover,
+.cabinet-credit a:focus-visible {
+  color: var(--paper);
 }
 
 /* ── Application screen ──────────────────────────────────────────────── */
@@ -893,10 +907,6 @@
     display: none;
   }
 
-  .cabinet-credit {
-    display: none;
-  }
-
   .apply-screen {
     grid-template-columns: minmax(0, 1fr);
     overflow: auto;
@@ -989,6 +999,19 @@
   .cabinet-deck {
     min-height: 64px;
     padding: 6px 8px;
+  }
+
+  .title-deck {
+    flex-wrap: wrap;
+  }
+
+  .cabinet-credit {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 2px;
+    white-space: normal;
+    text-align: center;
   }
 
   .deck-actions {

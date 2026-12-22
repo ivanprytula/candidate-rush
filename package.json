@@ -4,6 +4,11 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Candidate Rush — one software developer, three eras of absurd recruitment plus an optional 2030 gauntlet, and a moving offer bar.",
+  "author": {
+    "name": "Ivan Prytula",
+    "url": "https://github.com/ivanprytula/"
+  },
+  "license": "Apache-2.0",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

@@ -21,7 +21,6 @@ export const uk: Record<MessageKey, string> = {
   'title.applyNow': 'ПОДАТИСЯ',
   'title.playerRecord': 'РЕКОРД ГРАВЦЯ',
   'title.howToPlay': 'ЯК ГРАТИ',
-  'title.credit': 'UNDERSTAFFED SOFTWARE · З 1998',
   'title.helpTitle': 'ЯК ГРАТИ',
   'title.helpClose': 'ЗАКРИТИ',
   'title.helpJump': 'Стрибок. Двічі, якщо ринок дозволяє.',

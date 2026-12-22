@@ -19,7 +19,6 @@ export const en = {
   'title.applyNow': 'APPLY NOW',
   'title.playerRecord': 'PLAYER RECORD',
   'title.howToPlay': 'HOW TO PLAY',
-  'title.credit': 'UNDERSTAFFED SOFTWARE · EST. 1998',
   'title.helpTitle': 'HOW TO PLAY',
   'title.helpClose': 'CLOSE',
   'title.helpJump': 'Jump. Twice, if the market allows.',

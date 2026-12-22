@@ -187,7 +187,11 @@ export class MainMenu {
               <button type="button" class="locale-btn" data-locale="uk" aria-pressed="${locale === 'uk'}">UA</button>
             </div>
           </div>
-          <span class="cabinet-credit">${t('title.credit')}</span>
+          <span class="cabinet-credit">
+            © 2026 Ivan Prytula
+            <a href="https://github.com/ivanprytula/" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href="https://www.linkedin.com/in/ivan-prytula/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+          </span>
         </footer>
       </div>`;
   }
