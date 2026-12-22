@@ -52,6 +52,42 @@ describe('share receipts', () => {
     expect(decodeReceipt('not a receipt')).toBeNull();
   });
 
+  it('rebuilds crafted receipts from bounded known fields only', () => {
+    const crafted = btoa(
+      JSON.stringify({
+        v: 1,
+        ending: 'E',
+        reason: 'R',
+        score: 10,
+        threshold: 5,
+        absurdity: 9999,
+        technologies: -4,
+        fragments: 'many',
+        rank: 42,
+        streak: 1e12,
+        extra: '<script>alert(1)</script>',
+      }),
+    )
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+    const decoded = decodeReceipt(crafted);
+    expect(decoded).not.toBeNull();
+    expect(decoded!.absurdity).toBe(100);
+    expect(decoded!.technologies).toBe(0);
+    expect(decoded!.fragments).toBe(0);
+    expect(decoded!.rank).toBe('');
+    expect(decoded!.streak).toBe(1_000_000);
+    expect(Object.keys(decoded!)).not.toContain('extra');
+
+    // Non-finite numbers (Infinity from an oversized JSON literal) are rejected.
+    const infinite = btoa('{"v":1,"ending":"E","reason":"R","score":1e999,"threshold":0}')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+    expect(decodeReceipt(infinite)).toBeNull();
+  });
+
   it('produces a funny, informative text version', () => {
     const text = receiptCopyText(receipt);
     expect(text).toContain('Shortlisted (Allegedly)');

@@ -144,6 +144,32 @@ describe('Store', () => {
     expect(store.consecutiveRejections).toBe(0);
   });
 
+  it('bounds untrusted stored data and rejects unknown difficulty ids', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(
+      SAVE_KEY,
+      JSON.stringify({
+        lastDifficultyId: 'constructor',
+        discoveredTechnologies: [
+          'x'.repeat(500),
+          'python',
+          ...Array.from({ length: 600 }, (_, index) => `tech-${index}`),
+        ],
+        consecutiveRejections: 1e12,
+      }),
+    );
+    const store = new Store(storage);
+    expect(store.lastDifficultyId).toBe('realistic');
+    expect(store.discoveredTechnologies).toHaveLength(500);
+    expect(store.discoveredTechnologies[0]).toBe('x'.repeat(120));
+    expect(store.discoveredTechnologies).toContain('python');
+    expect(store.consecutiveRejections).toBe(1_000_000);
+
+    const known = new MemoryStorage();
+    known.setItem(SAVE_KEY, JSON.stringify({ lastDifficultyId: 'capitalism' }));
+    expect(new Store(known).lastDifficultyId).toBe('capitalism');
+  });
+
   it('does not crash when storage is unavailable or throws', () => {
     expect(() => new Store(null).recordDiscovery('technology', 'python')).not.toThrow();
 

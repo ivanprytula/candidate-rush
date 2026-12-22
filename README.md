@@ -17,7 +17,7 @@ npm run typecheck
 
 `npm install` points git at `.githooks/` via the `prepare` script, so the pre-commit hook (typecheck + tests) is active automatically. Re-enable it with `npm run hooks:install` if needed.
 
-No backend, database or accounts. Keyboard-first and phone-first, with on-screen controls on touch devices; external reading links open only when selected. Role selection, high scores, lifetime statistics, discoveries, achievements and the last 20 run outcomes are stored in `localStorage` under `candidate-rush.save.v4`; earlier saves (including the previous `career-survival.save.v4` key) migrate automatically.
+No backend, database or accounts. Keyboard-first and phone-first, with on-screen controls on touch devices; external reading links open only when selected. Difficulty preference, discoveries, achievements, completed interview prompts and the rejection streak are stored in `localStorage` under `candidate-rush.save.v5`; earlier saves (v4/v3/v2/v1, including the previous `career-survival.save.*` keys) migrate automatically.
 
 ## Controls
 

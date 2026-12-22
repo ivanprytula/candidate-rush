@@ -24,6 +24,23 @@ export interface SharedReceipt {
 
 const PARAM = 'receipt=';
 
+/** A receipt is display-only data from a peer; bound and clamp every field. */
+const MAX_TEXT_LENGTH = 200;
+const MAX_COUNT = 1_000_000;
+
+function receiptText(value: unknown, max = MAX_TEXT_LENGTH): string {
+  return typeof value === 'string' ? value.slice(0, max) : '';
+}
+
+function receiptNumber(value: unknown, min: number, max: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
+  return Math.min(max, Math.max(min, value));
+}
+
+function receiptCount(value: unknown): number {
+  return Math.round(receiptNumber(value, 0, MAX_COUNT));
+}
+
 export function encodeReceipt(receipt: SharedReceipt): string {
   const bytes = new TextEncoder().encode(JSON.stringify(receipt));
   let binary = '';
@@ -38,18 +55,36 @@ export function decodeReceipt(encoded: string): SharedReceipt | null {
     const binary = atob(padded);
     const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
     const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
-    if (!parsed || typeof parsed !== 'object') return null;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     const value = parsed as Record<string, unknown>;
     if (
       value.v !== 1 ||
       typeof value.ending !== 'string' ||
       typeof value.reason !== 'string' ||
       typeof value.score !== 'number' ||
-      typeof value.threshold !== 'number'
+      !Number.isFinite(value.score) ||
+      typeof value.threshold !== 'number' ||
+      !Number.isFinite(value.threshold)
     ) {
       return null;
     }
-    return parsed as SharedReceipt;
+    // Rebuild from the known fields only: unknown keys and wrong types never
+    // reach consumers, and every number is finite and bounded.
+    return {
+      v: 1,
+      ending: receiptText(value.ending),
+      reason: receiptText(value.reason),
+      offered: value.offered === true,
+      score: receiptNumber(value.score, 0, MAX_COUNT),
+      threshold: receiptNumber(value.threshold, 0, MAX_COUNT),
+      variance: receiptNumber(value.variance, -1000, 1000),
+      absurdity: receiptNumber(value.absurdity, 0, 100),
+      technologies: receiptCount(value.technologies),
+      fragments: receiptCount(value.fragments),
+      rank: receiptText(value.rank),
+      difficulty: receiptText(value.difficulty),
+      streak: receiptCount(value.streak),
+    };
   } catch {
     return null;
   }

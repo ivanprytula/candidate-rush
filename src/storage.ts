@@ -1,3 +1,5 @@
+import { DIFFICULTY_BY_ID } from './content/difficulties';
+
 /**
  * localStorage persistence for the things worth keeping: unlocked
  * achievements, the knowledge collection, completed interview prompts, a
@@ -62,13 +64,25 @@ function defaultSave(): SaveData {
   };
 }
 
+/** Bounds on untrusted stored data: a poisoned save cannot balloon memory or layout. */
+const MAX_LIST_ITEMS = 500;
+const MAX_ID_LENGTH = 120;
+const MAX_COUNTER = 1_000_000;
+
 function finiteNumber(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
 function stringList(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
-  return [...new Set(value.filter((item): item is string => typeof item === 'string'))];
+  const out: string[] = [];
+  for (const item of value) {
+    if (typeof item !== 'string') continue;
+    const id = item.slice(0, MAX_ID_LENGTH);
+    if (!out.includes(id)) out.push(id);
+    if (out.length >= MAX_LIST_ITEMS) break;
+  }
+  return out;
 }
 
 function sanitize(raw: unknown): SaveData {
@@ -76,7 +90,12 @@ function sanitize(raw: unknown): SaveData {
   if (!raw || typeof raw !== 'object') return out;
   const obj = raw as Record<string, unknown>;
 
-  if (typeof obj.lastDifficultyId === 'string') out.lastDifficultyId = obj.lastDifficultyId;
+  if (
+    typeof obj.lastDifficultyId === 'string' &&
+    Object.hasOwn(DIFFICULTY_BY_ID, obj.lastDifficultyId)
+  ) {
+    out.lastDifficultyId = obj.lastDifficultyId;
+  }
   for (const key of [
     'discoveredTechnologies',
     'discoveredFragments',
@@ -89,12 +108,13 @@ function sanitize(raw: unknown): SaveData {
 
   const streak = finiteNumber(obj.consecutiveRejections);
   if (streak !== null) {
-    out.consecutiveRejections = Math.max(0, Math.round(streak));
+    out.consecutiveRejections = Math.min(MAX_COUNTER, Math.max(0, Math.round(streak)));
   } else if (Array.isArray(obj.runHistory)) {
     // One-time migration: recover the streak from legacy runs, then drop them.
     for (const run of obj.runHistory) {
       if (run && typeof run === 'object' && (run as Record<string, unknown>).offered === true) break;
       out.consecutiveRejections += 1;
+      if (out.consecutiveRejections >= MAX_COUNTER) break;
     }
   }
   return out;
