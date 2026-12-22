@@ -947,7 +947,7 @@
 
 /* ── Phone-first portrait: real pixels, scrollable content, 44px targets ── */
 
-@media (max-width: 760px), (orientation: portrait) {
+@media (max-width: 760px), (orientation: portrait), (orientation: landscape) and (max-height: 520px) {
   .cabinet {
     grid-template-rows: auto minmax(0, 1fr) auto;
     padding: 6px;

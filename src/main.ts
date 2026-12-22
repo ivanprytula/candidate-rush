@@ -16,7 +16,9 @@ const uiRoot = document.getElementById('ui') as HTMLElement;
  * Phones: CSS takes over — the stage fills the viewport and the canvas is
  * letterboxed, while HTML UI is laid out in real device pixels.
  */
-const compactQuery = window.matchMedia('(max-width: 760px), (orientation: portrait)');
+const compactQuery = window.matchMedia(
+  '(max-width: 760px), (orientation: portrait), (orientation: landscape) and (max-height: 520px)',
+);
 
 function fitStage(): void {
   if (compactQuery.matches) {

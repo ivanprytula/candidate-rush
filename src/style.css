@@ -946,6 +946,11 @@ kbd,
   grid-column: 1 / -1;
 }
 
+/* Full row so "Touch controls: <mode>" never wraps to two lines. */
+.pause-card .pause-touch-toggle {
+  grid-column: 1 / -1;
+}
+
 .pause-controls {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2350,13 +2355,14 @@ h2.group-label {
   transform: translateY(2px);
 }
 
+/* Slide and jump are a matched pair on the action side of the pad. */
 .touch-jump {
-  width: 74px;
-  height: 74px;
+  width: 58px;
+  height: 58px;
   border-color: #d77559;
   background: var(--rust);
   font-family: var(--display);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .touch-jump:active,
@@ -2366,7 +2372,7 @@ h2.group-label {
 
 /* ── Phone-first: device-pixel UI, letterboxed 960×540 canvas ─────────── */
 
-@media (max-width: 760px), (orientation: portrait) {
+@media (max-width: 760px), (orientation: portrait), (orientation: landscape) and (max-height: 520px) {
   #stage {
     position: fixed;
     inset: 0;
@@ -2437,9 +2443,10 @@ h2.group-label {
     min-height: 56px;
   }
 
+  .touch-duck,
   .touch-jump {
-    min-width: 72px;
-    min-height: 72px;
+    min-width: 64px;
+    min-height: 64px;
   }
 }
 
@@ -2567,4 +2574,414 @@ html[lang='uk'] #ui .touch-btn {
 
 html[lang='uk'] #ui .touch-jump {
   font-size: 12px;
+}
+
+/* ── Short landscape screens (phones on their side) ──────────────────────
+   On a 5-7" landscape screen the chrome used to cover the runner. The HUD
+   collapses to a single row, toasts become compact stickers and every
+   in-run card shrinks so the track stays visible. */
+
+@media (orientation: landscape) and (max-height: 520px) {
+  /* HUD: one row, no stage labels, small stats. */
+  .hud-top {
+    top: max(4px, env(safe-area-inset-top));
+    right: 6px;
+    left: 6px;
+    grid-template-columns: minmax(0, 1.1fr) minmax(90px, 1.4fr) auto;
+    grid-template-rows: auto;
+    gap: 2px 6px;
+    padding: 3px 5px;
+  }
+
+  .hud-left {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .hud-progress {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .hud-right {
+    grid-column: 3;
+    grid-row: 1;
+    gap: 6px;
+  }
+
+  .hud-era {
+    font-size: 9px;
+  }
+
+  .hud-level {
+    font-size: 7px;
+  }
+
+  .hud-vacancy {
+    display: none;
+  }
+
+  .journey-steps {
+    display: none;
+  }
+
+  .progress-track {
+    height: 4px;
+  }
+
+  .progress-tick {
+    width: 1px;
+    height: 6px;
+  }
+
+  .stat-label {
+    font-size: 7px;
+  }
+
+  .stat-value {
+    font-size: 12px;
+  }
+
+  .score-stat .stat-value {
+    font-size: 13px;
+  }
+
+  .fragment-count {
+    gap: 3px;
+  }
+
+  .fragment-count > i {
+    width: 7px;
+    height: 9px;
+    border-width: 1px;
+    box-shadow: none;
+  }
+
+  .hud-pause {
+    width: 30px;
+    height: 30px;
+    font-size: 10px;
+  }
+
+  .hud-powerups {
+    top: 44px;
+    right: 6px;
+    gap: 3px;
+  }
+
+  .powerup-badge {
+    gap: 3px;
+    padding: 2px 4px;
+    font-size: 7px;
+  }
+
+  .powerup-mark {
+    width: 12px;
+    height: 12px;
+    font-size: 5px;
+  }
+
+  /* Toasts: compact, and only the two newest stay on screen. */
+  .toasts {
+    top: 70px;
+    right: 6px;
+    width: min(220px, calc(100% - 12px));
+    gap: 3px;
+  }
+
+  .toast {
+    padding: 4px 6px;
+  }
+
+  .toast:nth-last-child(n + 3) {
+    display: none;
+  }
+
+  .toast-title {
+    font-size: 9px;
+  }
+
+  .toast-points {
+    font-size: 8px;
+  }
+
+  .toast-text {
+    margin-top: 1px;
+    font-size: 8px;
+  }
+
+  .toast-link {
+    margin-top: 2px;
+    font-size: 8px;
+  }
+
+  .toast-milestone {
+    padding-bottom: 9px;
+    border-width: 1px;
+  }
+
+  .toast-milestone::before {
+    top: -4px;
+    width: 34px;
+    height: 8px;
+  }
+
+  .toast-badge {
+    right: 4px;
+    bottom: 2px;
+    font-size: 6px;
+  }
+
+  /* Pause: a small machine card that never grows past the screen. */
+  .pause-overlay {
+    justify-content: center;
+    padding: 6px;
+  }
+
+  .pause-card {
+    width: min(320px, 100%);
+    max-height: calc(100% - 4px);
+    overflow: auto;
+    padding: 8px 10px 6px;
+  }
+
+  .pause-card-head {
+    gap: 4px;
+    padding-bottom: 3px;
+  }
+
+  .pause-led {
+    width: 6px;
+    height: 6px;
+  }
+
+  .pause-stamp {
+    padding: 1px 3px;
+    border-width: 1px;
+    font-size: 9px;
+  }
+
+  .pause-card h2 {
+    margin: 6px 0 2px;
+    font-size: 15px;
+  }
+
+  .pause-copy {
+    margin-bottom: 6px;
+    font-size: 8px;
+    line-height: 1.35;
+  }
+
+  .pause-card .overlay-actions {
+    gap: 4px;
+  }
+
+  /* The #ui prefix outranks the `#ui button { font: inherit }` reset. */
+  #ui .pause-card .btn {
+    min-height: 26px;
+    padding: 3px 6px;
+    font-size: 9px;
+  }
+
+  #ui .pause-card .btn-primary {
+    min-height: 30px;
+    font-size: 10px;
+  }
+
+  .pause-controls {
+    gap: 3px 6px;
+    margin-top: 6px;
+    padding: 5px;
+  }
+
+  .pause-controls > div {
+    gap: 4px;
+    font-size: 7px;
+  }
+
+  .pause-footnote {
+    display: none;
+  }
+
+  /* Briefings, interviews and transitions: paper slips, not billboards. */
+  .overlay {
+    padding: 6px;
+  }
+
+  .overlay-card {
+    width: min(420px, 100%);
+    max-height: calc(100% - 8px);
+    padding: 8px 10px;
+  }
+
+  .overlay-card h2 {
+    margin: 2px 0 4px;
+    font-size: 15px;
+  }
+
+  .overlay-card .btn {
+    min-height: 28px;
+    padding: 4px 8px;
+    font-size: 9px;
+  }
+
+  .btn-primary {
+    font-size: 10px;
+  }
+
+  .dialog-card {
+    width: min(400px, 100%);
+    padding: 10px 12px;
+  }
+
+  .dialog-title {
+    margin-bottom: 4px;
+    font-size: 15px;
+  }
+
+  .dialog-text {
+    margin-bottom: 6px;
+    font-size: 9px;
+  }
+
+  .dialog-effect {
+    margin-bottom: 8px;
+    padding: 2px 5px;
+    font-size: 8px;
+  }
+
+  .vacancy-card h2 {
+    font-size: 16px;
+  }
+
+  .vacancy-company {
+    font-size: 8px;
+  }
+
+  .vacancy-skills h3 {
+    font-size: 8px;
+  }
+
+  .vacancy-tag {
+    padding: 1px 4px;
+    font-size: 7px;
+  }
+
+  .vacancy-absurd {
+    font-size: 9px;
+  }
+
+  .vacancy-note {
+    font-size: 7px;
+  }
+
+  .vacancy-continue {
+    min-height: 28px;
+    font-size: 9px;
+  }
+
+  .challenge-card {
+    width: min(420px, 100%);
+  }
+
+  .challenge-card h2 {
+    margin: 2px 0 4px;
+    font-size: 15px;
+  }
+
+  .challenge-prompt {
+    margin-bottom: 8px;
+    font-size: 10px;
+  }
+
+  .challenge-note {
+    margin: -3px 0 6px;
+    font-size: 7px;
+  }
+
+  .challenge-options {
+    gap: 3px;
+  }
+
+  .challenge-option {
+    min-height: 26px;
+    gap: 5px;
+    font-size: 9px;
+  }
+
+  .challenge-key {
+    width: 16px;
+    height: 16px;
+    flex-basis: 16px;
+    font-size: 8px;
+  }
+
+  .challenge-feedback {
+    margin-top: 5px;
+    font-size: 8px;
+  }
+
+  .challenge-actions {
+    margin-top: 5px;
+  }
+
+  .transition-card {
+    width: min(420px, 100%);
+  }
+
+  .transition-card h2 {
+    font-size: 15px;
+  }
+
+  .transition-sub,
+  .transition-hint {
+    font-size: 8px;
+  }
+
+  .transition-score {
+    margin: 6px 0 3px;
+    font-size: 8px;
+  }
+
+  .transition-score b {
+    font-size: 14px;
+  }
+
+  .transition-next {
+    margin: 4px 0;
+    font-size: 9px;
+  }
+
+  .transition-hint {
+    margin: 6px 0;
+  }
+
+  /* The on-screen pad keeps the bottom corners free without eating the track. */
+  .touch-controls {
+    bottom: max(6px, env(safe-area-inset-bottom));
+    padding: 0 8px;
+  }
+
+  .touch-pad {
+    gap: 6px;
+  }
+
+  .touch-btn {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+  }
+
+  .touch-duck,
+  .touch-jump {
+    width: 56px;
+    height: 56px;
+    min-width: 56px;
+    min-height: 56px;
+  }
+
+  .touch-jump {
+    font-size: 11px;
+  }
 }
